@@ -14,7 +14,7 @@ AddClientModRPCHandler("AdventureMode", "StartAdventurePresentation", function(p
 
     if TheFrontEnd ~= nil then
         local level = type(preset) == "string" and Levels.GetNameForLevelID(preset) or nil
-        level = level or tostring(preset or "Adventure")
+        level = level or tostring(preset or STRINGS.UI.MAINSCREEN.ADVENTURE)
         local chapter_text = preset == "ENDING" and STRINGS.UI.SANDBOXMENU.CHAPTERS[6] or
             string.format(STRINGS.UI.SANDBOXMENU.ADVENTURECHAPTER, chapter, total)
         TheFrontEnd:QueueAdventurePresentation(
@@ -428,7 +428,7 @@ ScheduleSecondaryAdventureSync = function(data)
     end
 end
 
-local function ReplySecondaryAdventureRequest(worldindex, shardid, opts, operation, phase, success, file_id)
+local function ReplySecondaryAdventureRequest(worldindex, shardid, opts, operation, phase, success, file_id, home_users)
     if opts.request_id == nil then
         print("[Shard World Index] Missing request id for "..tostring(operation)..".")
         return
@@ -441,6 +441,7 @@ local function ReplySecondaryAdventureRequest(worldindex, shardid, opts, operati
             phase = phase,
             success = success == true,
             file_id = file_id,
+            home_users = home_users,
         })
     end
 
@@ -473,10 +474,22 @@ local function AddSecondaryAdventurePrepareHandler(operation)
             ReplySecondaryAdventureRequest(worldindex, shardid, opts, operation, "prepare", false)
             return
         end
-        worldindex:PrepareSecondaryTransition(operation, opts, function(success, file_id)
-            ReplySecondaryAdventureRequest(worldindex, shardid, opts, operation, "prepare", success, file_id)
-            FinishSecondaryAdventureOperation(secondary_operation, success == true, true)
-        end)
+        local function prepare(ok, report)
+            if not ok then
+                ReplySecondaryAdventureRequest(worldindex, shardid, opts, operation, "prepare", false)
+                FinishSecondaryAdventureOperation(secondary_operation, false, true)
+                return
+            end
+            worldindex:PrepareSecondaryTransition(operation, opts, function(success, file_id)
+                ReplySecondaryAdventureRequest(worldindex, shardid, opts, operation, "prepare", success, file_id, report)
+                FinishSecondaryAdventureOperation(secondary_operation, success == true, true)
+            end)
+        end
+        if operation == "ReturnSecondaryAdventure" and adventure then
+            adventure:PrepareHomeReturn(opts, prepare)
+        else
+            prepare(true)
+        end
     end)
 end
 
@@ -492,7 +505,11 @@ AddShardModRPCHandler("AdventureMode", "SecondaryWorldIndexReply", function(shar
 
     local worldindex = GetShardGameWorldIndex()
     if worldindex ~= nil then
-        worldindex:HandleSecondaryWorldIndexReply(shardid, DecodeShardPayload(data))
+        local reply = DecodeShardPayload(data)
+        if worldindex:HandleSecondaryWorldIndexReply(shardid, reply)
+            and reply.operation == "ReturnSecondaryAdventure" and reply.phase == "prepare" and reply.success then
+            ShardGameIndex.adventure:RecordHomeReport(shardid, reply)
+        end
     end
 end)
 
@@ -826,12 +843,14 @@ AddModRPCHandler("AdventureMode", "Adventure?", function(player, data)
 
     local inst = Ents[data.guid]
     if inst == nil or not inst:IsValid() or
-        (inst.prefab ~= "adventure_portal" and not inst:HasTag("teleportato")) then
+        (inst.prefab ~= "adventure_portal" and inst.prefab ~= "teleportato_base") then
         return
     end
 
-    if inst:HasTag("teleportato") then
-        inst:SetPlayerActivation(player, data.active)
+    if inst.prefab == "teleportato_base" then
+        if inst.components.teleportatotravel then
+            inst:SetPlayerActivation(player, data.active)
+        end
     elseif data.active then
         inst:RequestAdventureEntry(player)
     else
@@ -848,7 +867,7 @@ AddModRPCHandler("AdventureMode", "RequestTeleportatoConfirm", function(player, 
     if inst ~= nil and inst:IsValid() and inst:HasTag("teleportato_player_container") then
         inst = inst._base
     end
-    if inst == nil or not inst:IsValid() or not inst:HasTag("teleportato") then
+    if inst == nil or not inst:IsValid() or inst.prefab ~= "teleportato_base" or not inst.components.teleportatotravel then
         return
     end
 
@@ -925,7 +944,6 @@ AddModRPCHandler("AdventureMode", "AdventureTitleFinished", function(player, pre
 end)
 
 local PopupDialogScreen = require "screens/redux/popupdialog"
-local BigPopupDialogScreen = require "screens/bigpopupdialog"
 AddClientModRPCHandler("AdventureMode", "UnlockMaxwell", function(guid, character)
     if type(guid) ~= "number" or type(character) ~= "string" or character == "" then
         return
@@ -933,8 +951,8 @@ AddClientModRPCHandler("AdventureMode", "UnlockMaxwell", function(guid, characte
 
     local title = STRINGS.UI.UNLOCKMAXWELL.TITLE or "Unlock Maxwell?"
     local character_name = STRINGS.CHARACTER_NAMES[character] or STRINGS.UI.UNLOCKMAXWELL.THEM or character
-    local gender = STRINGS.UI.GENDERSTRINGS[GetGenderStrings(character)] or nil
-    local possessive = gender ~= nil and gender.TWO or STRINGS.UI.UNLOCKMAXWELL.THEIR or "their"
+    local gender = STRINGS.UI.ADVENTUREMODE_GENDER[GetGenderStrings(character)] or STRINGS.UI.GENDERSTRINGS.DEFAULT
+    local possessive = gender.TWO
     local body = STRINGS.UI.UNLOCKMAXWELL.BODY1..character_name..string.format(STRINGS.UI.UNLOCKMAXWELL.BODY2, possessive)
 
     local function respond(response)
@@ -950,13 +968,15 @@ AddClientModRPCHandler("AdventureMode", "UnlockMaxwell", function(guid, characte
     TheFrontEnd:PushScreen(PopupDialogScreen(title, body, buttons))
 end)
 
-AddClientModRPCHandler("AdventureMode", "Adventure???", function(guid, popup_data)
+AddClientModRPCHandler("AdventureMode", "Adventure???", function(guid, kind)
     if type(guid) ~= "number" then
         return
     end
 
-    popup_data = popup_data ~= nil and DecodeAndUnzipString(popup_data) or nil
-    popup_data = type(popup_data) == "table" and popup_data or {}
+    local travel = kind == "teleportato"
+    local ui = STRINGS.UI
+    local title = travel and ui.TELEPORTTITLE or ui.STARTADVENTURE.TITLE
+    local body = travel and ui.WORLDRESETDIALOG.ADVENTURE_NEXT_CHAPTER_CONFIRM_TITLE or ui.STARTADVENTURE.BODY_TEST
 
     local function yes()
         TheFrontEnd:PopScreen()
@@ -969,18 +989,21 @@ AddClientModRPCHandler("AdventureMode", "Adventure???", function(guid, popup_dat
     end
 
     local buttons = {
-        { text = popup_data.yes or STRINGS.UI.STARTADVENTURE.YES, cb = yes },
-        { text = popup_data.no or STRINGS.UI.STARTADVENTURE.NO, cb = no },
+        { text = travel and ui.TELEPORTYES or ui.STARTADVENTURE.YES, cb = yes },
+        { text = travel and ui.TELEPORTNO or ui.STARTADVENTURE.NO, cb = no },
     }
 
-    -- local Screen = BigPopupDialogScreen(STRINGS.UI.STARTADVENTURE.TITLE, popup_data.body, buttons)
-    local Screen = PopupDialogScreen(popup_data.title or STRINGS.UI.STARTADVENTURE.TITLE, popup_data.body, buttons, nil, popup_data.longness or nil, popup_data.style or nil)
-
-    TheFrontEnd:PushScreen(Screen)
+    TheFrontEnd:PushScreen(PopupDialogScreen(title, body, buttons, nil,
+        not travel and "big" or nil, not travel and "dark_wide" or nil))
 end)
 
-AddClientModRPCHandler("AdventureMode", "TeleportatoDenied", function(message)
+AddClientModRPCHandler("AdventureMode", "TeleportatoConfirmed", function(name, confirmed, total)
+    Networking_Announcement(string.format(STRINGS.UI.HUD.TELEPORTATO_PLAYER_CONFIRMED, name, confirmed, total))
+end)
+
+AddClientModRPCHandler("AdventureMode", "TeleportatoDenied", function(reason, ...)
     if ThePlayer ~= nil and ThePlayer.components.talker ~= nil then
-        ThePlayer.components.talker:Say(message or STRINGS.UI.TELEPORTFAIL or "Everyone must stand near the Teleportato.")
+        local message = STRINGS.UI.HUD[reason] or STRINGS.UI.HUD.TELEPORTATO_TRANSITION_FAILED
+        ThePlayer.components.talker:Say(string.format(message, ...), nil, nil, nil, true)
     end
 end)

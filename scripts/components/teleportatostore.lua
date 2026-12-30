@@ -240,8 +240,14 @@ function TeleportatoStore:FilterSession(session)
 
 	local store = self:GetSlotRecords(session.userid)
 	local success, record = RunInSandboxSafe(session.data or "")
-	if not success or type(record) ~= "table" then
-		return session
+	if not success or type(record) ~= "table" or type(record.prefab) ~= "string" then
+		return nil
+	end
+	if record.data == nil and session.mode == "character_only" then
+		record.data = {}
+	end
+	if type(record.data) ~= "table" then
+		return nil
 	end
 
 	local out = deepcopy(session)
@@ -270,10 +276,18 @@ function TeleportatoStore:BuildPlayerSessions()
 	end
 
 	local run = ShardGameIndex.adventure:GetState()
-	if run ~= nil and run.adventure_player_sessions ~= nil then
-		for _, session in ipairs(run.adventure_player_sessions) do
+	if run ~= nil then
+		-- A player can miss an entire chapter while waiting to reconnect.
+		local pending = run.pending_player_session_id == origin_session_id and run.pending_player_sessions or nil
+		local cached = ShardWorldIndex:MergeSessionLists(run.adventure_player_sessions, pending)
+		for _, session in ipairs(cached or {}) do
 			if IsValidUserId(session.userid) and not seen[session.userid] then
-				sessions[#sessions + 1] = self:FilterSession(session)
+				local filtered = self:FilterSession(session)
+				if not filtered then
+					return nil
+				end
+				sessions[#sessions + 1] = filtered
+				seen[session.userid] = true
 			end
 		end
 	end

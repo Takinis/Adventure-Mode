@@ -1,9 +1,19 @@
-local function en_zh(en, zh)
-    return (locale == "zh" or locale == "zhr" or locale == "zht") and zh or en
+local function en_zh(en, zh, zht)
+    return (locale == "zh" or locale == "zhr") and zh or locale == "zht" and zht or en
 end
 
-name = en_zh("Adventure Mode", "冒险模式")
-description = en_zh("Bringing you the adventure mode experience that recreates Don't Starve.", "本模组带来尽可能还原《饥荒》冒险模式的体验。")
+name = en_zh("Adventure Mode", "冒险模式", "冒險模式")
+
+folder_name = folder_name or "workshop-"
+if not folder_name:find("workshop-") then
+    name = name .. " - Dev"
+end
+
+description = en_zh(
+    "Recreates the Adventure Mode experience from Don't Starve.",
+    "本模组带来尽可能还原《饥荒》冒险模式的体验。",
+    "本模組帶來盡可能還原《飢荒》冒險模式的體驗。"
+)
 author = "Sydney & Ardent & Kiseru"
 forumthread = ""
 

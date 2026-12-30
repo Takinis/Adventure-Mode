@@ -194,10 +194,6 @@ local function GetDefaultPuppetRecord()
     return GetPuppetRecord("waxwell", "waxwell")
 end
 
-local function SavePuppetRecord(record)
-    ShardGameIndex.adventure:SetMaxwellThronePuppet(record)
-end
-
 local function GetPuppetNameOverride(character)
     local gender = GetGenderStrings(character)
     if gender == "FEMALE" then
@@ -437,9 +433,9 @@ local function ReturnToMainWorld(inst)
         end)
         inst._awaiting_endgame_dialog = next(inst._endgame_dialog_players) ~= nil
         if inst._awaiting_endgame_dialog then
-            SendCutsceneRPCToPlayers(inst, "ShowMaxwellThroneEndGameDialog", inst.GUID, inst._replacement_character)
+            SendCutsceneRPCToPlayers(inst, "ShowMaxwellThroneEndGameDialog", inst.GUID, inst._replacement.character)
         end
-    end)
+    end, inst._replacement)
 end
 
 local function TryReturnToMainWorld(inst)
@@ -505,7 +501,7 @@ local function ZoomAndFade(inst)
         end
     end)
     inst._awaiting_endgame_dialog = true
-    SendCutsceneRPCToPlayers(inst, "ShowMaxwellThroneEndGameDialog", inst.GUID, inst._replacement_character)
+    SendCutsceneRPCToPlayers(inst, "ShowMaxwellThroneEndGameDialog", inst.GUID, inst._replacement.character)
     TryReturnToMainWorld(inst)
 end
 
@@ -539,36 +535,25 @@ local function SpawnNewPuppet(inst)
 
     SendCutsceneRPCToPlayers(inst, "ShakeMaxwellThroneCutscene", inst.GUID, 4)
 
+    local puppet_record = inst._replacement
     ForEachCutscenePlayer(inst, function(player)
-        if player.sg ~= nil then
+        if player.userid == puppet_record.userid then
             player.sg:GoToState("teleportato_teleport")
-        end
-        if player.DynamicShadow ~= nil then
-            player.DynamicShadow:Enable(false)
+            if player.DynamicShadow then
+                player.DynamicShadow:Enable(false)
+            end
         end
     end)
 
     Sleep(4)
-
     inst.SoundEmitter:KillSound("deathrattle")
-
     ForEachCutscenePlayer(inst, function(player)
-        player:Hide()
+        if player.userid == puppet_record.userid then
+            player:Hide()
+        end
     end)
 
-    local puppet_to_spawn = inst._replacement_character
-    local puppet_build = inst._replacement_build or puppet_to_spawn
-    local puppet_record = GetPuppetRecord(
-        puppet_to_spawn,
-        puppet_build,
-        inst._replacement_userid,
-        inst._replacement_skins,
-        inst._replacement_symbols
-    )
     local new_is_maxwell = puppet_record.character == "waxwell"
-
-    SavePuppetRecord(puppet_record)
-
     local puppet = SpawnPuppet(inst, puppet_record, true)
     inst.puppet = puppet
 
@@ -670,27 +655,11 @@ local function PlayerDie(inst)
     end
 end
 
-local function SetUpCutscene(inst, doer, replacement)
+local function SetUpCutscene(inst)
     if inst.puppet ~= nil and inst.puppet:IsValid() then
         StopPuppetTalking(inst.puppet, true)
         inst.puppet.AnimState:PlayAnimation(inst.isMaxwell and "idle_loop" or "throne_loop")
     end
-
-    replacement = replacement or {}
-    local character = replacement.character or GetPlayerCharacter(doer)
-    local puppet_record = GetPuppetRecord(
-        character,
-        replacement.build or GetPlayerBuild(doer, character),
-        replacement.userid or (doer ~= nil and doer.userid or nil),
-        replacement.skins or GetPlayerSkins(doer),
-        replacement.symbols or GetPlayerSymbolOverrides(doer)
-    )
-    inst._replacement_character = puppet_record.character
-    inst._replacement_build = puppet_record.build
-    inst._replacement_userid = puppet_record.userid
-    inst._replacement_skins = puppet_record.skins
-    inst._replacement_symbols = puppet_record.symbols
-    inst._maxwellthrone_cutscene_players = BuildCutscenePlayers(inst, doer)
 
     local pt = inst:GetPosition()
     ForEachCutscenePlayer(inst, function(player)
@@ -734,10 +703,21 @@ local function StartEndGameSequence(inst, doer, replacement)
         return false
     end
 
+    if replacement == nil and doer ~= nil then
+        local character = GetPlayerCharacter(doer)
+        replacement = GetPuppetRecord(character, GetPlayerBuild(doer, character),
+            doer.userid, GetPlayerSkins(doer), GetPlayerSymbolOverrides(doer))
+    end
+    if not replacement or not replacement.userid then
+        return false
+    end
+
+    inst._replacement = replacement
+    inst._maxwellthrone_cutscene_players = BuildCutscenePlayers(inst, doer)
     inst._endgame_started = true
     inst._endgame_cutscene_active:set(true)
     inst.task = inst:StartThread(function()
-        SetUpCutscene(inst, doer, replacement)
+        SetUpCutscene(inst)
     end)
 
     return true
@@ -939,7 +919,9 @@ local function fn()
     inst.isMaxwell = true
     inst.StartEndGameSequence = StartEndGameSequence
     inst.ConfirmEndGameDialog = ConfirmEndGameDialog
-    inst:ListenForEvent("ms_playerleft", OnPlayerLeft, TheWorld)
+    inst:ListenForEvent("ms_playerleft", function(_, player)
+        OnPlayerLeft(inst, player)
+    end, TheWorld)
 
     inst:DoTaskInTime(0, function()
         if inst:IsValid() then

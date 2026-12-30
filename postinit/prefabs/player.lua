@@ -4,8 +4,6 @@ GLOBAL.setfenv(1, GLOBAL)
 local TITLE_RETRY_TIME = FRAMES
 local TITLE_SEND_RETRY_LIMIT = 30
 
-local sent_adventure_title_by_userid = {}
-
 local function GetAdventureTitleData(run)
     local preset = run ~= nil and run.current_preset or nil
     local chapter = run ~= nil and run.chapter or nil
@@ -24,7 +22,7 @@ local function GetAdventurePresentationId(run, preset)
 end
 
 local function ShowAdventureTitle(inst, retries)
-    if not TheWorld.is_adventure then
+    if not TheWorld.is_adventure or inst.is_snapshot_user_session then
         return
     end
 
@@ -47,11 +45,25 @@ local function ShowAdventureTitle(inst, retries)
     end
 
     local presentation_id = GetAdventurePresentationId(run, preset)
-    if sent_adventure_title_by_userid[inst.userid] == presentation_id then
+    if inst._adventure_title_id == presentation_id then
         return
     end
 
     local maxwell_intro = TheWorld.components.maxwellintrospawner
+    if inst:HasTag("playerghost") or (inst.components.health and inst.components.health:IsDead()) then
+        if maxwell_intro then
+            maxwell_intro:RemoveParticipant(inst.userid)
+        end
+        inst._adventure_title_id = presentation_id
+        return
+    end
+    if maxwell_intro and maxwell_intro:IsClosed() then
+        if maxwell_intro.phase == "title" or maxwell_intro.phase == "playing" or maxwell_intro.missed[inst.userid] then
+            maxwell_intro:WakeLatePlayer(inst)
+        end
+        inst._adventure_title_id = presentation_id
+        return
+    end
     local play_maxwell_intro = maxwell_intro ~= nil and
         maxwell_intro:PreparePlayer(inst, presentation_id) or false
     local wait_for_players = play_maxwell_intro and maxwell_intro:ShouldWaitForPlayers() or false
@@ -66,7 +78,7 @@ local function ShowAdventureTitle(inst, retries)
         play_maxwell_intro,
         wait_for_players
     )
-    sent_adventure_title_by_userid[inst.userid] = presentation_id
+    inst._adventure_title_id = presentation_id
 end
 
 local function OnLocalPlayerActivated(inst)
@@ -81,23 +93,59 @@ local function OnLocalPlayerDeactivated(inst)
     end
 end
 
+local function RestoreChapterStats(inst)
+    local health = inst.components.health
+    if health == nil or health:IsDead() or inst:HasTag("playerghost") then
+        return
+    end
+    if inst.components.temperature then
+        inst.components.temperature:SetTemperature(30)
+    end
+    if health:GetPercent() < .2 then
+        health:SetPercent(.2, true, "file_load")
+    end
+    local sanity = inst.components.sanity
+    if sanity and sanity:GetRealPercent() < .3 then
+        sanity:SetPercent(.3, true)
+    end
+    local hunger = inst.components.hunger
+    if hunger and hunger:GetPercent() < .4 then
+        hunger:SetPercent(.4, true)
+    end
+end
+
 local function OnAdventurePlayerActivated(inst)
+    if inst.is_snapshot_user_session then
+        return
+    end
     ShardGameIndex.adventure:OnPlayerActivated(inst)
 end
 
 local function OnAdventurePlayerDeactivated(inst)
-    if inst.userid ~= nil and inst.userid ~= "" then
-        sent_adventure_title_by_userid[inst.userid] = nil
+    if not inst.is_snapshot_user_session then
+        ShardGameIndex.adventure:OnPlayerDeactivated(inst)
     end
-    ShardGameIndex.adventure:OnPlayerDeactivated(inst)
 end
 
 AddPlayerPostInit(function(inst)
+    inst._ad_parts_island = net_bool(inst.GUID, "adventure.parts_island")
     ShardGameIndex.adventure:RememberStartingInventory(inst)
 
     if TheWorld ~= nil and TheWorld.ismastersim then
+        if TheWorld.is_adventure then
+            local OnLoad = inst.OnLoad
+            function inst:OnLoad(data, newents)
+                if OnLoad then
+                    OnLoad(self, data, newents)
+                end
+                if data and data.adventure_chapter_arrival then
+                    RestoreChapterStats(self)
+                end
+            end
+        end
         inst:ListenForEvent("playeractivated", OnAdventurePlayerActivated)
-        inst:ListenForEvent("playerdeactivated", OnAdventurePlayerDeactivated)
+        -- Server-side event for both remote players and the listen host.
+        inst:ListenForEvent("player_despawn", OnAdventurePlayerDeactivated)
         inst:ListenForEvent("playeractivated", ShowAdventureTitle)
         inst:DoStaticTaskInTime(0, ShowAdventureTitle)
         inst:DoTaskInTime(0, OnAdventurePlayerActivated)

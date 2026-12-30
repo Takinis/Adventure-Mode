@@ -1,6 +1,21 @@
 local AddPrefabPostInit = AddPrefabPostInit
 GLOBAL.setfenv(1, GLOBAL)
 
+local function ApplyEndingAmbience(inst)
+    if inst._ending_ambience or not inst:IsAdventurePreset("ENDING") then
+        return
+    end
+    inst._ending_ambience = true
+    inst.Map:AlwaysDrawWaves(false)
+    for _, tile in ipairs({
+        WORLD_TILES.ROAD, WORLD_TILES.ROCKY, WORLD_TILES.DIRT, WORLD_TILES.WOODFLOOR,
+        WORLD_TILES.GRASS, WORLD_TILES.SAVANNA, WORLD_TILES.FOREST, WORLD_TILES.MARSH,
+        WORLD_TILES.IMPASSABLE,
+    }) do
+        inst:PushEvent("overrideambientsound", { tile = tile, override = "VOID" })
+    end
+end
+
 -- https://forums.kleientertainment.com/forums/topic/140904-tiles-changes-and-more/
 local function tile_physics_init(inst, ...)
     -- PL's ocean collider
@@ -22,9 +37,8 @@ end
 AddPrefabPostInit("forest", function(inst)
     if inst.is_adventure then
         inst.Map:AlwaysDrawWaves(true)
-        if inst:IsAdventurePreset("ENDING") then -- 终章没有海洋特效
-            inst.Map:AlwaysDrawWaves(false)
-        end
+        ApplyEndingAmbience(inst)
+        inst:ListenForEvent("adventuresnapshotchanged", ApplyEndingAmbience)
         inst.Map:DoOceanRender(false)
         inst.Map:SetUndergroundFadeHeight(12) -- 看起来效果最好
         

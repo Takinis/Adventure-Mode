@@ -3,6 +3,7 @@ PrefabFiles = {
     "teleportato_parts",
     "diviningrodstart",
     "teleportato",
+    "teleportato_checkmate",
     "teleportato_player_container",
     "maxwelllight_flame",
     "maxwelllight",

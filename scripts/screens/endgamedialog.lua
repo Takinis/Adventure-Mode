@@ -8,8 +8,8 @@ local function GetEndGameText(character)
     local character_name = STRINGS.CHARACTER_NAMES[character]
         or STRINGS.NAMES[string.upper(character)]
         or character
-    local gender_strings = STRINGS.UI.GENDERSTRINGS[GetGenderStrings(character)]
-        or STRINGS.UI.GENDERSTRINGS.ROBOT
+    local gender_strings = STRINGS.UI.ADVENTUREMODE_GENDER[GetGenderStrings(character)]
+        or STRINGS.UI.ADVENTUREMODE_GENDER.ROBOT
 
     return STRINGS.UI.ENDGAME.BODY1
         .. character_name

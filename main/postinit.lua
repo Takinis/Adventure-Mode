@@ -17,18 +17,22 @@ local components_posts = {
     "colourcube",
     "worldstate",
     "weather",
-    "moisture",
+    "hallucinations",
     "frograin",
     "worldreset",
     "skinner",
 }
 
 local stategraphs_posts = {
+    "SGbird",
     "SGwilson",
 }
 
 modimport("postinit/widgets/redux/templates")
 modimport("postinit/widgets/playerdeathnotification")
+modimport("postinit/twolands")
+modimport("postinit/twolands_creatures")
+modimport("postinit/twolands_items")
 
 modimport("postinit/shardadventureindex")
 modimport("postinit/shardindex")

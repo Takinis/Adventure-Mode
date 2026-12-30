@@ -53,6 +53,56 @@ local function GetRuntimeAdventureSnapshot(inst, fallback)
     return fallback
 end
 
+-- Older saves discarded both unregistered objects from MaxwellHome.
+-- Use the lock to recover the layout orientation relative to the throne.
+local function RestoreCheckmateObjects(ents)
+    local throne = ents.maxwellthrone and ents.maxwellthrone[1]
+    local lock = ents.maxwelllock and ents.maxwelllock[1]
+    if not throne or not lock then
+        return
+    end
+    local scale = TILE_SCALE / 64
+    local dx = lock.x > throne.x and scale or -scale
+    local dz = lock.z > throne.z and scale or -scale
+    -- MaxwellHome object coordinates in Tiled pixels, relative to (2204, 5857).
+    if not ents.teleportato_checkmate or not ents.teleportato_checkmate[1] then
+        ents.teleportato_checkmate = { { x = throne.x - 29 * dx, z = throne.z + 2332 * dz } }
+    end
+    if not ents.teleportlocation or not ents.teleportlocation[1] then
+        ents.teleportlocation = { { x = throne.x + 117 * dx, z = throne.z - dz } }
+    end
+end
+
+local function PrepareChapterSettings(savedata)
+    local overrides = savedata.map.topology.overrides
+    local data = savedata.world_network and savedata.world_network.persistdata
+    if overrides.task_set == "WINTER" and type(overrides.weather) == "table" then
+        -- Older worlds stored the list of choices instead of an actual mode.
+        local weather = data and data.weather
+        overrides.weather = weather and weather.precipmode == "always" and "always" or "often"
+    end
+
+    local seasons = data and data.seasons
+    if overrides.task_set ~= "RAINY" or not seasons or seasons.season ~= "autumn" then
+        return
+    end
+
+    local days = TUNING.SEASON_LENGTH_FRIENDLY_VERYSHORT
+    local elapsed = seasons.elapseddaysinseason or 0
+    if not seasons.lengths and elapsed == 0 then
+        -- Forest generation starts autumn halfway through a double-length season.
+        -- Seed the length too, or ms_setseasonlength will double it again.
+        seasons.lengths = { autumn = days, winter = 3, spring = 0, summer = 0 }
+        seasons.totaldaysinseason = days
+        seasons.remainingdaysinseason = days
+        seasons.elapseddaysinseason = 0
+    elseif seasons.lengths and seasons.lengths.autumn == days and seasons.totaldaysinseason == 2 * days
+        and seasons.remainingdaysinseason == days - elapsed then
+        -- Preserve the day reached in an existing first autumn.
+        seasons.totaldaysinseason = days
+    end
+end
+
 local function HookPopulateWorld()
     if populate_world_hooked then
         return
@@ -76,7 +126,14 @@ local function HookPopulateWorld()
                     local prefab = assert(Prefabs[savedata.map.prefab], "Failed to find world prefab")
                     local constructor = prefab.fn
                     local is_adventure = savedata.map.topology.overrides.is_adventure
+                    if is_adventure then
+                        PrepareChapterSettings(savedata)
+                    end
                     local adventure_snapshot = GetAdventureSnapshot(savedata)
+                    if adventure_snapshot and adventure_snapshot.preset == "ENDING" and savedata.ents then
+                        RestoreCheckmateObjects(savedata.ents)
+                        require("adventurespawn").RepairEnding(savedata.ents)
+                    end
                     local common_postinit, common_scope_fn, common_postinit_index = ToolUtil.GetUpvalue(constructor, "common_postinit")
                     local master_postinit, master_scope_fn, master_postinit_index = ToolUtil.GetUpvalue(constructor, "master_postinit")
                     assert(common_postinit ~= nil, "Failed to find world constructor common_postinit")
@@ -122,6 +179,9 @@ local function HookPopulateWorld()
 
                     if TheWorld.ismastersim then
                         local snapshot = GetRuntimeAdventureSnapshot(TheWorld, adventure_snapshot)
+                        if snapshot and not snapshot.secondary and TheWorld.ismastershard then
+                            require("adventurespawn").Prepare(TheWorld, ShardGameIndex.adventure:GetState(), savedata.ents)
+                        end
                         local adventure = TheWorld.net ~= nil and TheWorld.net.components ~= nil and
                             TheWorld.net.components.adventure or nil
                         if adventure ~= nil then

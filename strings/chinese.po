@@ -110,6 +110,22 @@ msgctxt "STRINGS.CHARACTERS.WONKEY.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
 msgid "Eek! Forest door no work here!"
 msgstr "吱！森林门在这里打不开！"
 
+#. STRINGS.UI.ADVENTUREMODE_SIGN
+msgctxt "STRINGS.UI.ADVENTUREMODE_SIGN"
+msgid "You shouldn't be here."
+msgstr "你不应该来这里。"
+
+#. STRINGS.UI.HUD.TELEPORTATO_CAVES
+msgctxt "STRINGS.UI.HUD.TELEPORTATO_CAVES"
+msgid "Everyone must return from the Caves first."
+msgstr "所有玩家都必须先从洞穴返回。"
+
+#. STRINGS.UI.HUD.TELEPORTATO_WAITING
+#, lua-format
+msgctxt "STRINGS.UI.HUD.TELEPORTATO_WAITING"
+msgid "Waiting for all living players to activate the Teleportato (%d/%d)."
+msgstr "正在等待所有存活玩家激活木制装置（%d/%d）。"
+
 #. STRINGS.UI.SANDBOXMENU.ADVENTURECHAPTER
 #, lua-format
 msgctxt "STRINGS.UI.SANDBOXMENU.ADVENTURECHAPTER"
@@ -142,18 +158,18 @@ msgstr "立即返回"
 #. STRINGS.UI.HUD.TELEPORTATO_PLAYER_CONFIRMED
 #, lua-format
 msgctxt "STRINGS.UI.HUD.TELEPORTATO_PLAYER_CONFIRMED"
-msgid "Player %s has confirmed."
-msgstr "玩家 %s 已确认"
+msgid "Player %s has confirmed (%d/%d)."
+msgstr "玩家 %s 已确认（%d/%d）。"
 
 #. STRINGS.UI.HUD.TELEPORTATO_ADVENTURE_INACTIVE
 msgctxt "STRINGS.UI.HUD.TELEPORTATO_ADVENTURE_INACTIVE"
 msgid "The Adventure run is no longer active."
-msgstr "当前冒险流程已结束。"
+msgstr "本次冒险已结束。"
 
 #. STRINGS.UI.HUD.TELEPORTATO_INCOMPLETE
 msgctxt "STRINGS.UI.HUD.TELEPORTATO_INCOMPLETE"
 msgid "The Teleportato is incomplete."
-msgstr "传送基座尚未完整组装。"
+msgstr "木制装置尚未组装完成。"
 
 #. STRINGS.UI.HUD.TELEPORTATO_TRANSITION_FAILED
 msgctxt "STRINGS.UI.HUD.TELEPORTATO_TRANSITION_FAILED"
@@ -173,7 +189,7 @@ msgstr "确定要返回原来的主世界吗？"
 #. STRINGS.UI.WORLDRESETDIALOG.ADVENTURE_NEXT_CHAPTER_CONFIRM_TITLE
 msgctxt "STRINGS.UI.WORLDRESETDIALOG.ADVENTURE_NEXT_CHAPTER_CONFIRM_TITLE"
 msgid "The current world will be destroyed, begin the next Adventure Mode chapter? Every living player must confirm activation."
-msgstr "当前世界即将毁灭，是否开启下一章节？所有存活玩家必须确认激活。"
+msgstr "进入下一章后，当前世界将被销毁。所有存活玩家都需确认。是否继续？"
 
 #. STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.PRETTYNAME
 msgctxt "STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.PRETTYNAME"
@@ -233,7 +249,7 @@ msgstr "进入冒险模式的投票正在发起。"
 #. STRINGS.UI.ADVENTUREMODE_VOTE.TOO_FAR
 msgctxt "STRINGS.UI.ADVENTUREMODE_VOTE.TOO_FAR"
 msgid "Move closer to the Adventure Portal."
-msgstr "请靠近冒险之门。"
+msgstr "请靠近麦斯威尔之门。"
 
 #. STRINGS.UI.PLAYERSTATUSSCREEN.VOTECANNOTSTART.ADVENTUREMODE
 msgctxt "STRINGS.UI.PLAYERSTATUSSCREEN.VOTECANNOTSTART.ADVENTUREMODE"
@@ -261,32 +277,32 @@ msgctxt "STRINGS.UI.ENDGAME.YES"
 msgid "For Science!"
 msgstr "为了科学！"
 
-#. STRINGS.UI.GENDERSTRINGS.FEMALE.ONE
-msgctxt "STRINGS.UI.GENDERSTRINGS.FEMALE.ONE"
+#. STRINGS.UI.ADVENTUREMODE_GENDER.FEMALE.ONE
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.FEMALE.ONE"
 msgid "she"
 msgstr "她"
 
-#. STRINGS.UI.GENDERSTRINGS.FEMALE.TWO
-msgctxt "STRINGS.UI.GENDERSTRINGS.FEMALE.TWO"
+#. STRINGS.UI.ADVENTUREMODE_GENDER.FEMALE.TWO
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.FEMALE.TWO"
 msgid "her"
 msgstr "她的"
 
-#. STRINGS.UI.GENDERSTRINGS.MALE.ONE
-msgctxt "STRINGS.UI.GENDERSTRINGS.MALE.ONE"
+#. STRINGS.UI.ADVENTUREMODE_GENDER.MALE.ONE
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.MALE.ONE"
 msgid "he"
 msgstr "他"
 
-#. STRINGS.UI.GENDERSTRINGS.MALE.TWO
-msgctxt "STRINGS.UI.GENDERSTRINGS.MALE.TWO"
+#. STRINGS.UI.ADVENTUREMODE_GENDER.MALE.TWO
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.MALE.TWO"
 msgid "his"
 msgstr "他的"
 
-#. STRINGS.UI.GENDERSTRINGS.ROBOT.ONE
-msgctxt "STRINGS.UI.GENDERSTRINGS.ROBOT.ONE"
+#. STRINGS.UI.ADVENTUREMODE_GENDER.ROBOT.ONE
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.ROBOT.ONE"
 msgid "they"
 msgstr "它"
 
-#. STRINGS.UI.GENDERSTRINGS.ROBOT.TWO
-msgctxt "STRINGS.UI.GENDERSTRINGS.ROBOT.TWO"
+#. STRINGS.UI.ADVENTUREMODE_GENDER.ROBOT.TWO
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.ROBOT.TWO"
 msgid "their"
-msgstr "他们的"
+msgstr "它的"

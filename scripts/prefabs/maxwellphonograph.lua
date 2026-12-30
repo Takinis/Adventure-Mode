@@ -1,5 +1,5 @@
 local assets = {
-	Asset("ANIM", "anim/phonograph.zip"),
+	Asset("ANIM", "anim/decor_phonograph.zip"),
 }
 
 local function play(inst)
@@ -29,7 +29,7 @@ local function fn()
     inst.entity:SetCanSleep(false)
 
     inst.AnimState:SetBank("phonograph")
-    inst.AnimState:SetBuild("phonograph")
+    inst.AnimState:SetBuild("decor_phonograph")
     inst.AnimState:PlayAnimation("idle")
 
     MakeObstaclePhysics(inst, 0.1)

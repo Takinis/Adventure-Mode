@@ -60,19 +60,8 @@ return {
 			visible = true,
 			opacity = 1,
 			properties = {},
-			objects = {
-				{
-					name = "",
-					type = "spawnpoint_master",
-					shape = "rectangle",
-					x = 7630,
-					y = 5856,
-					width = 0,
-					height = 0,
-					visible = true,
-					properties = {},
-				},
-			},
+			-- MaxwellHome supplies the only master spawn, beside the divining rod.
+			objects = {},
 		},
 	},
 }

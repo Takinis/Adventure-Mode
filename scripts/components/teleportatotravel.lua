@@ -3,7 +3,8 @@ local function IsValidUserId(userid)
 end
 
 local function IsLivingPlayer(player)
-	return IsValidUserId(player.userid) and not player.components.health:IsDead() and
+	return player:IsValid() and not player.is_snapshot_user_session and IsValidUserId(player.userid)
+        and player.components.health ~= nil and not player.components.health:IsDead() and
 		not player:HasTag("playerghost")
 end
 
@@ -32,20 +33,28 @@ local function PlayLaugh(inst, self)
 	inst.SoundEmitter:PlaySound("dontstarve/common/teleportato/teleportato_maxwelllaugh", "teleportato_laugh")
 end
 
-local function AdvanceShard(world, self, playersessions)
+local function AdvanceShard(world, self, roster)
 	self.advancetask = nil
-	ShardGameIndex.adventure:AdvanceShard({ player_sessions = playersessions }, function(success)
+	local function OnResult(success)
 		if success then
 			return
 		end
 		self.activating = false
 		self.confirmedplayers = {}
-		self.inst.components.activatable.inactive = true
+		if self.inst:IsValid() then
+			self.inst.components.activatable.inactive = true
+			self.inst.AnimState:PlayAnimation("idle_on", true)
+		end
 		for _, player in ipairs(AllPlayers) do
 			RecoverPlayerFromTransition(player)
-			self:Deny(player, STRINGS.UI.HUD.TELEPORTATO_TRANSITION_FAILED)
+			self:Deny(player, "TELEPORTATO_TRANSITION_FAILED")
 		end
-	end)
+	end
+	if world:GetSecondaryShardPlayerCount() > 0 or not self:CanAdvance(roster) then
+		OnResult(false)
+		return
+	end
+	ShardGameIndex.adventure:AdvanceShard({ travel = self, roster = roster }, OnResult)
 end
 
 local TeleportatoTravel = Class(function(self, inst)
@@ -67,6 +76,9 @@ local TeleportatoTravel = Class(function(self, inst)
 		if IsValidUserId(player.userid) then
 			self.confirmedplayers[player.userid] = nil
 		end
+		if not self.activating and next(self.confirmedplayers) then
+			self:ScheduleProgressCheck()
+		end
 	end
 
 	inst:ListenForEvent("ms_playerspawn", self.onplayerspawned, TheWorld)
@@ -77,9 +89,9 @@ local TeleportatoTravel = Class(function(self, inst)
 	end
 end)
 
-function TeleportatoTravel:Deny(doer, message)
+function TeleportatoTravel:Deny(doer, reason, ...)
 	if doer ~= nil and IsValidUserId(doer.userid) then
-		SendModRPCToClient(GetClientModRPC("AdventureMode", "TeleportatoDenied"), doer.userid, message)
+		SendModRPCToClient(GetClientModRPC("AdventureMode", "TeleportatoDenied"), doer.userid, reason, ...)
 	end
 end
 
@@ -100,45 +112,67 @@ function TeleportatoTravel:GetActivationProgress()
 	return confirmedcount, playercount
 end
 
+-- Recheck after the animation and again once the shard roster is locked.
+function TeleportatoTravel:CanAdvance(roster)
+	local living = 0
+	for _, player in ipairs(AllPlayers) do
+		if roster[player.userid] ~= player then
+			return false
+		end
+		if IsLivingPlayer(player) then
+			if not self.confirmedplayers[player.userid] then
+				return false
+			end
+			living = living + 1
+		end
+	end
+	return living > 0 and self.inst:IsValid()
+end
+
 function TeleportatoTravel:Transition(doer)
 	if not TheWorld.is_adventure then
-		self:Deny(doer, STRINGS.UI.HUD.TELEPORTATO_ADVENTURE_INACTIVE)
+		self:Deny(doer, "TELEPORTATO_ADVENTURE_INACTIVE")
 		return false
 	end
 	if not self.inst.components.teleportatoassembly:IsComplete() then
-		self:Deny(doer, STRINGS.UI.HUD.TELEPORTATO_INCOMPLETE)
+		self:Deny(doer, "TELEPORTATO_INCOMPLETE")
 		return false
 	end
 	if self.activating then
 		return false
 	end
 	if ShardWorldIndex:IsMasterShard() and TheWorld:GetSecondaryShardPlayerCount() > 0 then
-		self:Deny(doer, "Everyone must return from the Caves first.")
+		self:Deny(doer, "TELEPORTATO_CAVES")
 		return false
 	end
 
 	local confirmedcount, playercount = self:GetActivationProgress()
 	if playercount == 0 or confirmedcount < playercount then
-		self:Deny(doer, string.format("Waiting for all living players to activate the Teleportato (%d/%d).",
-			confirmedcount, playercount))
+		self:Deny(doer, "TELEPORTATO_WAITING", confirmedcount, playercount)
 		return false
 	end
 
 	local store = self.inst.components.teleportatostore
-	store:CloseAll()
-	local playersessions = store:BuildPlayerSessions()
+	local roster = {}
+	for _, player in ipairs(AllPlayers) do
+		if not IsValidUserId(player.userid) or player.is_snapshot_user_session or roster[player.userid] then
+			return false
+		end
+		roster[player.userid] = player
+	end
 
+	store:CloseAll()
 	self.activating = true
 	self.inst.components.activatable.inactive = false
 	for _, player in ipairs(AllPlayers) do
-		if not player.components.health:IsDead() then
+		if IsLivingPlayer(player) then
 			player.is_teleporting = true
 			player.sg:GoToState("teleportato_teleport")
 		end
 	end
 
 	self.laughtask = self.inst:DoTaskInTime(110 * FRAMES, PlayLaugh, self)
-	self.advancetask = TheWorld:DoTaskInTime(5, AdvanceShard, self, playersessions)
+	self.advancetask = TheWorld:DoTaskInTime(5, AdvanceShard, self, roster)
 	return true
 end
 
@@ -151,11 +185,11 @@ function TeleportatoTravel:SetPlayerActivation(doer, active)
 		return false
 	end
 	if not TheWorld.is_adventure then
-		self:Deny(doer, STRINGS.UI.HUD.TELEPORTATO_ADVENTURE_INACTIVE)
+		self:Deny(doer, "TELEPORTATO_ADVENTURE_INACTIVE")
 		return false
 	end
 	if not self.inst.components.teleportatoassembly:IsComplete() then
-		self:Deny(doer, STRINGS.UI.HUD.TELEPORTATO_INCOMPLETE)
+		self:Deny(doer, "TELEPORTATO_INCOMPLETE")
 		return false
 	end
 	if self.activating then
@@ -166,12 +200,13 @@ function TeleportatoTravel:SetPlayerActivation(doer, active)
 	self.confirmedplayers[doer.userid] = true
 	if not wasconfirmed then
 		local confirmedcount, playercount = self:GetActivationProgress()
-		TheNet:Announce(string.format(
-			STRINGS.UI.HUD.TELEPORTATO_PLAYER_CONFIRMED,
+		SendModRPCToClient(
+			GetClientModRPC("AdventureMode", "TeleportatoConfirmed"),
+			nil,
 			doer:GetDisplayName(),
 			confirmedcount,
 			playercount
-		))
+		)
 	end
 	return self:Transition(doer)
 end
@@ -181,12 +216,7 @@ function TeleportatoTravel:RequestConfirmation(doer)
 		GetClientModRPC("AdventureMode", "Adventure???"),
 		doer.userid,
 		self.inst.GUID,
-		ZipAndEncodeString({
-			title = STRINGS.UI.TELEPORTTITLE,
-			body = STRINGS.UI.WORLDRESETDIALOG.ADVENTURE_NEXT_CHAPTER_CONFIRM_TITLE,
-			yes = STRINGS.UI.TELEPORTYES,
-			no = STRINGS.UI.TELEPORTNO,
-		})
+		"teleportato"
 	)
 end
 
@@ -197,7 +227,7 @@ function TeleportatoTravel:UpdateActivationAvailability()
 end
 
 function TeleportatoTravel:ScheduleProgressCheck()
-	if self.progresschecktask == nil then
+	if not self.activating and self.progresschecktask == nil then
 		self.progresschecktask = self.inst:DoTaskInTime(0, RunProgressCheck, self)
 	end
 end

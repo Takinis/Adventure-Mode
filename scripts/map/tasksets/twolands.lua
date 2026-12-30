@@ -7,6 +7,7 @@ end
 
 AddTaskPreInit("Land of Plenty", function(task)
 	AddTaskRoomTag(task, "start_island")
+	AddTaskRoomTag(task, "norain")
 end)
 
 AddTaskPreInit("The other side", function(task)

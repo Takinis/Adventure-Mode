@@ -12,6 +12,7 @@ AddAdventureLevel({
 		task_set = "TWOLANDS",
 		is_two_worlds = true,
 		day = "longday",
+		weather = "often",
 		season = "onlyautumn",
 		season_start = "autumn",
 		islands = "always",
@@ -45,18 +46,4 @@ AddAdventureLevel({
 		resettime              = "default",
 	},
 	substitutes = AdventureModeGetRandomSubstituteList(ADVENTURE_MODE_SUBS_1, 3),
-	override_triggers = {
-		["START"] = {
-			{ "weather", "never" },
-			{ "day", "longday" },
-		},
-		["Land of Plenty"] = {
-			{ "weather", "never" },
-			{ "day", "longday" },
-		},
-		["The other side"] = {
-			{ "weather", "often" },
-			{ "day", "longdusk" },
-		},
-	},
 })

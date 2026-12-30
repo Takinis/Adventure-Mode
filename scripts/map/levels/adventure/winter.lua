@@ -21,15 +21,13 @@ AddAdventureLevel({
 		spring = "noseason",
 		summer = "noseason",
 		season_start = "winter",
-		weather = { "always", "often" },
+		-- Weather and one food resource are rolled per generated world.
 		deerclops = "often",
 		bearger = "never",
 		dragonfly = "never",
 		goosemoose = "never",
 		hounds = "never",
 		mactusk = "always",
-		carrot = "never",
-		berrybush = "rare",
 
 		stageplays = "never",
 		junkyard = "never",

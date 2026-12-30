@@ -170,7 +170,8 @@ function TeleportatoAssembly:LoadData(data)
 		end
 	end
 
-	self.activatedonce = data ~= nil and data.activatedonce == true
+	-- Old Checkmate saves may still have the cross-chapter container open.
+	self.activatedonce = data ~= nil and data.activatedonce == true and not TheWorld:IsAdventurePreset("ENDING")
 	self.powered = data ~= nil and data.powered == true
 	self:RefreshPartSymbols()
 

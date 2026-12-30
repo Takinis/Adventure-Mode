@@ -59,8 +59,8 @@ local function Adventure(inst)
     return true
 end
 
-local function DenyVote(doer, message)
-    SendModRPCToClient(GetClientModRPC("AdventureMode", "AdventureVoteDenied"), doer.userid, message)
+local function DenyVote(doer, reason)
+    SendModRPCToClient(GetClientModRPC("AdventureMode", "AdventureVoteDenied"), doer.userid, reason)
 end
 
 local function DenyWrongWorld(doer)
@@ -72,7 +72,7 @@ end
 
 local function RequestAdventureEntry(inst, doer)
     if not doer:IsNear(inst, 10) then
-        DenyVote(doer, STRINGS.UI.ADVENTUREMODE_VOTE.TOO_FAR)
+        DenyVote(doer, "TOO_FAR")
         return false
     end
     if not IsForestWorld() then
@@ -81,11 +81,11 @@ local function RequestAdventureEntry(inst, doer)
     end
 
     if ShardGameIndex.adventure:IsActive() then
-        DenyVote(doer, STRINGS.UI.ADVENTUREMODE_VOTE.ALREADY_ACTIVE)
+        DenyVote(doer, "ALREADY_ACTIVE")
         return false
     end
     if inst._adventure_transitioning then
-        DenyVote(doer, STRINGS.UI.ADVENTUREMODE_VOTE.ALREADY_ACTIVE)
+        DenyVote(doer, "ALREADY_ACTIVE")
         return false
     end
 
@@ -97,17 +97,17 @@ local function RequestAdventureEntry(inst, doer)
 
     local worldvoter = TheWorld.net ~= nil and TheWorld.net.components.worldvoter or nil
     if worldvoter == nil then
-        DenyVote(doer, STRINGS.UI.ADVENTUREMODE_VOTE.FAILED)
+        DenyVote(doer, "FAILED")
         return false
     end
     if worldvoter:IsVoteActive() then
-        DenyVote(doer, STRINGS.UI.ADVENTUREMODE_VOTE.ACTIVE)
+        DenyVote(doer, "ACTIVE")
         return false
     end
 
     local pending = TheWorld._adventure_entry_vote
     if pending ~= nil and not pending.started and pending.expires_at >= GetTime() then
-        DenyVote(doer, STRINGS.UI.ADVENTUREMODE_VOTE.PENDING)
+        DenyVote(doer, "PENDING")
         return false
     end
 
@@ -120,22 +120,13 @@ local function RequestAdventureEntry(inst, doer)
     return true
 end
 
-local function GetBodyText()
-    return STRINGS.UI.STARTADVENTURE.BODY_TEST
-end
-
 local function OnActivate(inst, doer)
     if not IsForestWorld() then
         DenyWrongWorld(doer)
         inst.components.activatable.inactive = true
         return false
     end
-    SendModRPCToClient(GetClientModRPC("AdventureMode", "Adventure???"), doer.userid, inst.GUID,
-        ZipAndEncodeString({
-            body = GetBodyText(),
-            longness = "big",
-            style = "dark_wide",
-        }))
+    SendModRPCToClient(GetClientModRPC("AdventureMode", "Adventure???"), doer.userid, inst.GUID, "portal")
     inst.components.activatable.inactive = true
     return true
 end

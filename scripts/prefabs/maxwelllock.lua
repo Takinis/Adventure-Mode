@@ -95,7 +95,7 @@ local function ReturnPendingKey(inst, doer)
 end
 
 local function ConfirmUnlock(inst, doer)
-    if not inst._unlock_pending then
+    if not inst._unlock_pending or not doer or doer.userid ~= inst._unlocker_userid then
         return false
     end
 
@@ -122,7 +122,9 @@ local function ConfirmUnlock(inst, doer)
     throne.lock = inst
     inst.SoundEmitter:PlaySound("dontstarve/common/teleportato/teleportato_add_divining")
     inst.AnimState:PlayAnimation("idle_full")
-    return throne:StartEndGameSequence(doer)
+    local started = throne:StartEndGameSequence(doer)
+    inst._replacement = throne._replacement
+    return started
 end
 
 local function CancelUnlock(inst, doer)
@@ -137,10 +139,12 @@ end
 
 local function OnSave(inst, data)
     data.maxwell_unlock_confirmed = inst._unlock_confirmed == true or nil
+    data.throne_replacement = inst._replacement
 end
 
 local function OnLoad(inst, data)
     inst._unlock_confirmed = data ~= nil and data.maxwell_unlock_confirmed == true or nil
+    inst._replacement = data and data.throne_replacement
     ClearPendingUnlock(inst)
 end
 
@@ -151,17 +155,22 @@ local function OnLoadPostPass(inst)
         return
     end
 
-    if inst._unlock_confirmed then
+    if inst._unlock_confirmed and inst._replacement and inst._replacement.userid then
         local throne = FindThrone()
         if throne ~= nil then
             throne.lock = inst
             inst.AnimState:PlayAnimation("idle_full")
-            throne:StartEndGameSequence(nil)
+            inst:DoTaskInTime(0, function()
+                if throne:IsValid() then
+                    throne:StartEndGameSequence(nil, inst._replacement)
+                end
+            end)
             return
         end
     end
 
     inst._unlock_confirmed = nil
+    inst._replacement = nil
     ReturnPendingKey(inst, nil)
     inst.AnimState:PlayAnimation("idle_empty")
 end
@@ -195,6 +204,11 @@ local function fn()
     inst.components.lock.Unlock = RequestUnlock
 
     inst.ConfirmUnlock = ConfirmUnlock
+    inst:ListenForEvent("ms_playerleft", function(_, player)
+        if inst._unlock_pending and player.userid == inst._unlocker_userid then
+            ClearPendingUnlock(inst)
+        end
+    end, TheWorld)
     inst.CancelUnlock = CancelUnlock
     inst.OnSave = OnSave
     inst.OnLoad = OnLoad

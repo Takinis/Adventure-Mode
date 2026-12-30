@@ -8,12 +8,15 @@ local MAXWELL_SPEECH_BY_CHAPTER =
     "ADVENTURE_6",
 }
 
-local WAIT_TIMEOUT = 45
+local JOIN_GRACE = 3
+local WAIT_TIMEOUT = 15
 local TITLE_TIMEOUT = 15
 local MAXWELL_OFFSET = 4
 
 local function IsPlayerValid(player)
     return player ~= nil and player:IsValid() and player.userid ~= nil and player.userid ~= ""
+        and not player.is_snapshot_user_session and not player:HasTag("playerghost")
+        and player.components.health ~= nil and not player.components.health:IsDead()
 end
 
 local function CountEntries(entries)
@@ -62,6 +65,11 @@ local function UnlockPlayer(player)
     end
 end
 
+local function EndGrace(inst, self)
+    self.grace_task = nil
+    self:CheckAllReady()
+end
+
 local function OnWaitTimeout(inst, self)
     self.timeout_task = nil
     self:OnWaitTimeout()
@@ -81,9 +89,9 @@ local function OnClientDisconnected(inst, data)
     end
 end
 
-local function OnPlayerDeactivated(inst, player)
+local function OnPlayerLeft(inst, player)
     local self = inst.components.maxwellintrospawner
-    if self ~= nil and player ~= nil then
+    if self ~= nil and player and not player.is_snapshot_user_session and self.players[player.userid] == player then
         self:RemoveParticipant(player.userid)
     end
 end
@@ -95,6 +103,7 @@ local MaxwellIntroSpawner = Class(function(self, inst)
     self.phase = "idle"
     self.presentation_id = nil
     self.expected = {}
+    self.missed = {}
     self.ready = {}
     self.title_finished = {}
     self.players = {}
@@ -110,11 +119,16 @@ local MaxwellIntroSpawner = Class(function(self, inst)
 
     inst:ListenForEvent("ms_clientauthenticationcomplete", OnClientAuthenticated)
     inst:ListenForEvent("ms_clientdisconnected", OnClientDisconnected)
-    inst:ListenForEvent("playerdeactivated", OnPlayerDeactivated)
+    inst:ListenForEvent("ms_playerleft", OnPlayerLeft)
 end)
 
 function MaxwellIntroSpawner:IsCurrentChapterPlayed()
     return ShardGameIndex.adventure:IsCurrentMaxwellIntroPlayed()
+end
+
+function MaxwellIntroSpawner:IsClosed()
+    return self.phase == "title" or self.phase == "playing" or self.phase == "finished"
+        or self:IsCurrentChapterPlayed()
 end
 
 function MaxwellIntroSpawner:ShouldPlayCurrentChapter()
@@ -124,10 +138,19 @@ function MaxwellIntroSpawner:ShouldPlayCurrentChapter()
 end
 
 function MaxwellIntroSpawner:AddConnectedPlayers()
+    local run = GetCurrentAdventureRun()
+    for userid in pairs(run and run.chapter_arrivals or {}) do
+        self.expected[userid] = true
+    end
     local clients = GetPlayerClientTable()
     for _, client in ipairs(clients) do
         if type(client.userid) == "string" and client.userid ~= "" then
             self.expected[client.userid] = true
+        end
+    end
+    for _, player in ipairs(AllPlayers) do
+        if player.userid and not IsPlayerValid(player) then
+            self.expected[player.userid] = nil
         end
     end
 end
@@ -185,9 +208,9 @@ function MaxwellIntroSpawner:BeginCollection(presentation_id)
     self.participants = {}
     self.skip_votes = {}
     self.can_skip_intro = false
-    self.wait_for_players = nil
+    self.wait_for_players = true
     self:AddConnectedPlayers()
-    self:RestartTimeout(WAIT_TIMEOUT)
+    self:RestartTimeout(45)
 end
 
 function MaxwellIntroSpawner:PreparePlayer(player, presentation_id)
@@ -202,15 +225,9 @@ function MaxwellIntroSpawner:PreparePlayer(player, presentation_id)
         return false
     end
 
-    if self.wait_for_players == false and not self.expected[player.userid] then
-        return false
-    end
-
     self.expected[player.userid] = true
     self.players[player.userid] = player
-    if self.wait_for_players == nil then
-        self.wait_for_players = CountEntries(self.expected) > 1
-    end
+    self.ready[player.userid] = nil
     self:UpdateBarrierPause()
     return true
 end
@@ -266,7 +283,7 @@ function MaxwellIntroSpawner:SendWaitStatus()
 end
 
 function MaxwellIntroSpawner:CheckAllReady()
-    if self.phase ~= "collecting" then
+    if self.phase ~= "collecting" or self.grace_task then
         return
     end
 
@@ -288,6 +305,11 @@ function MaxwellIntroSpawner:SetPlayerReady(player, presentation_id)
         return false
     end
 
+    if not self.collection_started then
+        self.collection_started = true
+        self.grace_task = self.inst:DoStaticTaskInTime(JOIN_GRACE, EndGrace, self)
+        self:RestartTimeout(WAIT_TIMEOUT)
+    end
     self.ready[player.userid] = true
 
     self:SendWaitStatus()
@@ -316,6 +338,11 @@ function MaxwellIntroSpawner:UnlockAllPlayers()
 end
 
 function MaxwellIntroSpawner:ClearTasks()
+    self.collection_started = nil
+    if self.grace_task then
+        self.grace_task:Cancel()
+        self.grace_task = nil
+    end
     if self.timeout_task ~= nil then
         self.timeout_task:Cancel()
         self.timeout_task = nil
@@ -354,14 +381,47 @@ function MaxwellIntroSpawner:AbortPresentation()
 end
 
 function MaxwellIntroSpawner:OnWaitTimeout()
-    if self.phase == "title" then
-        self:AbortPresentation()
-        return
-    elseif self.phase ~= "collecting" then
+    local collecting = self.phase == "collecting"
+    if not collecting and self.phase ~= "title" then
         return
     end
+    local completed = collecting and self.ready or self.title_finished
+    local remaining = {}
+    for userid in pairs(self.expected) do
+        local player = self.players[userid]
+        if completed[userid] and IsPlayerValid(player) then
+            remaining[userid] = player
+        elseif player and player:IsValid() then
+            SendModRPCToClient(GetClientModRPC("AdventureMode", "AbortAdventurePresentation"), userid, self.presentation_id)
+            self:WakeLatePlayer(player)
+        else
+            self.missed[userid] = true
+        end
+    end
+    if not next(remaining) then
+        self:ClearPresentation("idle")
+    elseif collecting then
+        self.players = remaining
+        self:StartSharedTitle()
+    else
+        self.participants = remaining
+        self:StartSharedIntro()
+    end
+end
 
-    self:AbortPresentation()
+local function WakeIfIdle(player)
+    if IsPlayerValid(player) and player.sg and player.sg:HasStateTag("idle") then
+        player:DisableLoadingProtection()
+        player.sg:GoToState("wakeup")
+    end
+end
+
+function MaxwellIntroSpawner:WakeLatePlayer(player)
+    self.missed[player.userid] = nil
+    if IsPlayerValid(player) and not player._ad_wakeup_scheduled then
+        player._ad_wakeup_scheduled = true
+        player:DoTaskInTime(1, WakeIfIdle)
+    end
 end
 
 function MaxwellIntroSpawner:StartSharedTitle()
@@ -388,6 +448,7 @@ function MaxwellIntroSpawner:StartSharedTitle()
         return false
     end
 
+    self:ClearTasks()
     self.phase = "title"
     self.expected = expected
     self.ready = ready
@@ -598,7 +659,7 @@ function MaxwellIntroSpawner:RemoveParticipant(userid)
         self:UpdateBarrierPause()
         self:SendWaitStatus()
         if next(self.expected) == nil then
-            self:AbortPresentation()
+            self:ClearPresentation("idle")
         else
             self:CheckAllReady()
         end
@@ -627,7 +688,7 @@ end
 function MaxwellIntroSpawner:OnRemoveFromEntity()
     self.inst:RemoveEventCallback("ms_clientauthenticationcomplete", OnClientAuthenticated)
     self.inst:RemoveEventCallback("ms_clientdisconnected", OnClientDisconnected)
-    self.inst:RemoveEventCallback("playerdeactivated", OnPlayerDeactivated)
+    self.inst:RemoveEventCallback("ms_playerleft", OnPlayerLeft)
 
     local maxwell = self.maxwell
     self.maxwell = nil

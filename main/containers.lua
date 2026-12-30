@@ -28,7 +28,7 @@ if params.teleportato_player_container ~= nil and params.teleportato_player_cont
         fn = function(inst, doer)
             if inst.components.container ~= nil then
                 local teleportato = GetTeleportatoBase(inst)
-                if teleportato ~= nil then
+                if teleportato ~= nil and teleportato.CheckNextLevelSure then
                     teleportato:CheckNextLevelSure(doer)
                 end
             elseif inst.replica.container ~= nil and not inst.replica.container:IsBusy() then
@@ -36,7 +36,7 @@ if params.teleportato_player_container ~= nil and params.teleportato_player_cont
             end
         end,
         validfn = function(inst)
-            return inst ~= nil and inst.replica.container ~= nil
+            return inst ~= nil and inst.replica.container ~= nil and not TheWorld:IsAdventurePreset("ENDING")
         end,
     }
 end

@@ -1,0 +1,308 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Adventure Mode 1.0\n"
+"PO-Revision-Date: 2026-07-10 00:00+0900\n"
+"Last-Translator: Sydney\n"
+"Language-Team: Traditional Chinese\n"
+"Language: zht\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT Version: 2.0"
+
+#. STRINGS.CHARACTERS.GENERIC.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.GENERIC.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "This gate only answers in the Forest."
+msgstr "這扇門只會回應森林世界。"
+
+#. STRINGS.CHARACTERS.WILSON.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WILSON.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "Its coordinates are anchored to the Forest."
+msgstr "它的座標固定在森林世界。"
+
+#. STRINGS.CHARACTERS.WILLOW.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WILLOW.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "This thing won't light up outside the Forest."
+msgstr "離開森林，這東西根本點不著。"
+
+#. STRINGS.CHARACTERS.WOLFGANG.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WOLFGANG.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "Portal only works in forest world!"
+msgstr "傳送門只在森林世界有力氣！"
+
+#. STRINGS.CHARACTERS.WENDY.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WENDY.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "Beyond the Forest's embrace, this path is closed."
+msgstr "離開森林的懷抱，這條路便已封閉。"
+
+#. STRINGS.CHARACTERS.WX78.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WX78.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "WORLD TYPE REJECTED: FOREST REQUIRED"
+msgstr "世界類型錯誤：需要森林。"
+
+#. STRINGS.CHARACTERS.WICKERBOTTOM.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WICKERBOTTOM.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "Its mechanism is attuned exclusively to the Forest."
+msgstr "它的機制只適用於森林世界。"
+
+#. STRINGS.CHARACTERS.WOODIE.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WOODIE.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "Wrong woods, eh? It needs the Forest."
+msgstr "林子不對，夥計。它要的是森林世界。"
+
+#. STRINGS.CHARACTERS.WAXWELL.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WAXWELL.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "This gate will answer only in the Forest."
+msgstr "這扇門只會在森林世界聽從召喚。"
+
+#. STRINGS.CHARACTERS.WATHGRITHR.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WATHGRITHR.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "This gate opens only upon the forest realm!"
+msgstr "此門唯有在森林國度方會開啟！"
+
+#. STRINGS.CHARACTERS.WEBBER.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WEBBER.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "It only wants to open in the Forest."
+msgstr "它只願意在森林世界打開。"
+
+#. STRINGS.CHARACTERS.WINONA.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WINONA.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "Wrong site. This rig needs the Forest."
+msgstr "地方不對，這套裝置得放在森林世界。"
+
+#. STRINGS.CHARACTERS.WORTOX.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WORTOX.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "Wrong realm for this forest-bound door!"
+msgstr "地方錯啦，這扇門被森林拴住了！"
+
+#. STRINGS.CHARACTERS.WORMWOOD.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WORMWOOD.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "Not right home for magic door. Needs Forest."
+msgstr "不是魔法門的家。要森林。"
+
+#. STRINGS.CHARACTERS.WARLY.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WARLY.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "This gate requires the Forest's proper setting."
+msgstr "這扇門需要森林世界這道合適的底味。"
+
+#. STRINGS.CHARACTERS.WURT.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WURT.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "Door only wakes in Forest, florp!"
+msgstr "門只在森林醒來，浮浪噗！"
+
+#. STRINGS.CHARACTERS.WALTER.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WALTER.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "This gate's trail starts in the Forest."
+msgstr "這扇門的旅程必須從森林開始。"
+
+#. STRINGS.CHARACTERS.WANDA.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WANDA.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "This isn't the right place in its timeline."
+msgstr "這裡不是它在這條時間線上該出現的地方。"
+
+#. STRINGS.CHARACTERS.WES.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WES.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "..."
+msgstr "……"
+
+#. STRINGS.CHARACTERS.WONKEY.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD
+msgctxt "STRINGS.CHARACTERS.WONKEY.ACTIONFAIL.ADVENTURE_PORTAL.WRONG_WORLD"
+msgid "Eek! Forest door no work here!"
+msgstr "吱！森林門在這裡打不開！"
+
+#. STRINGS.UI.ADVENTUREMODE_SIGN
+msgctxt "STRINGS.UI.ADVENTUREMODE_SIGN"
+msgid "You shouldn't be here."
+msgstr "你不應該來這裡。"
+
+#. STRINGS.UI.HUD.TELEPORTATO_CAVES
+msgctxt "STRINGS.UI.HUD.TELEPORTATO_CAVES"
+msgid "Everyone must return from the Caves first."
+msgstr "所有玩家都必須先從洞穴返回。"
+
+#. STRINGS.UI.HUD.TELEPORTATO_WAITING
+#, lua-format
+msgctxt "STRINGS.UI.HUD.TELEPORTATO_WAITING"
+msgid "Waiting for all living players to activate the Teleportato (%d/%d)."
+msgstr "正在等待所有存活玩家啟動木製裝置（%d/%d）。"
+
+#. STRINGS.UI.SANDBOXMENU.ADVENTURECHAPTER
+#, lua-format
+msgctxt "STRINGS.UI.SANDBOXMENU.ADVENTURECHAPTER"
+msgid "Chapter %d of %d"
+msgstr "第%d/%d章"
+
+#. STRINGS.UI.ADVENTUREMODE_PRESENTATION_WAIT.TITLE
+msgctxt "STRINGS.UI.ADVENTUREMODE_PRESENTATION_WAIT.TITLE"
+msgid "Waiting for Other Players"
+msgstr "正在等待其他玩家"
+
+#. STRINGS.UI.ADVENTUREMODE_PRESENTATION_WAIT.PROGRESS
+#, lua-format
+msgctxt "STRINGS.UI.ADVENTUREMODE_PRESENTATION_WAIT.PROGRESS"
+msgid "Players ready: %d / %d\n%s"
+msgstr "已準備：%d / %d\n%s"
+
+#. STRINGS.UI.WORLDRESETDIALOG.REGEN_MSG_ADVENTURE
+#, lua-format
+msgctxt "STRINGS.UI.WORLDRESETDIALOG.REGEN_MSG_ADVENTURE"
+msgid "Everyone is dead. Everyone will return to the main world in: %d"
+msgstr "所有人都已死亡。%d 秒後返回原來的主世界"
+
+#. STRINGS.UI.WORLDRESETDIALOG.RESET_BUTTON_ADVENTURE
+#, lua-format
+msgctxt "STRINGS.UI.WORLDRESETDIALOG.RESET_BUTTON_ADVENTURE"
+msgid "Return Now"
+msgstr "立即返回"
+
+#. STRINGS.UI.HUD.TELEPORTATO_PLAYER_CONFIRMED
+#, lua-format
+msgctxt "STRINGS.UI.HUD.TELEPORTATO_PLAYER_CONFIRMED"
+msgid "Player %s has confirmed (%d/%d)."
+msgstr "玩家 %s 已確認（%d/%d）。"
+
+#. STRINGS.UI.HUD.TELEPORTATO_ADVENTURE_INACTIVE
+msgctxt "STRINGS.UI.HUD.TELEPORTATO_ADVENTURE_INACTIVE"
+msgid "The Adventure run is no longer active."
+msgstr "本次冒險已結束。"
+
+#. STRINGS.UI.HUD.TELEPORTATO_INCOMPLETE
+msgctxt "STRINGS.UI.HUD.TELEPORTATO_INCOMPLETE"
+msgid "The Teleportato is incomplete."
+msgstr "木製裝置尚未組裝完成。"
+
+#. STRINGS.UI.HUD.TELEPORTATO_TRANSITION_FAILED
+msgctxt "STRINGS.UI.HUD.TELEPORTATO_TRANSITION_FAILED"
+msgid "Unable to travel to the next chapter. Try again."
+msgstr "無法前往下一章，請重試。"
+
+#. STRINGS.UI.WORLDRESETDIALOG.ADVENTURE_RETURN_CONFIRM_TITLE
+msgctxt "STRINGS.UI.WORLDRESETDIALOG.ADVENTURE_RETURN_CONFIRM_TITLE"
+msgid "Return to the Original World"
+msgstr "返回原來的主世界"
+
+#. STRINGS.UI.WORLDRESETDIALOG.ADVENTURE_RETURN_CONFIRM_BODY
+msgctxt "STRINGS.UI.WORLDRESETDIALOG.ADVENTURE_RETURN_CONFIRM_BODY"
+msgid "Are you sure you want to return to the original world?"
+msgstr "確定要返回原來的主世界嗎？"
+
+#. STRINGS.UI.WORLDRESETDIALOG.ADVENTURE_NEXT_CHAPTER_CONFIRM_TITLE
+msgctxt "STRINGS.UI.WORLDRESETDIALOG.ADVENTURE_NEXT_CHAPTER_CONFIRM_TITLE"
+msgid "The current world will be destroyed, begin the next Adventure Mode chapter? Every living player must confirm activation."
+msgstr "進入下一章後，目前的世界將被銷毀。所有存活玩家都需確認。是否繼續？"
+
+#. STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.PRETTYNAME
+msgctxt "STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.PRETTYNAME"
+msgid "Enter Adventure Mode"
+msgstr "進入冒險模式"
+
+#. STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.DESC
+msgctxt "STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.DESC"
+msgid "Vote to enter Adventure Mode."
+msgstr "投票進入冒險模式。"
+
+#. STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.VOTETITLEFMT
+msgctxt "STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.VOTETITLEFMT"
+msgid "Enter Adventure Mode?"
+msgstr "是否進入冒險模式？"
+
+#. STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.VOTENAMEFMT
+msgctxt "STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.VOTENAMEFMT"
+msgid "vote to enter Adventure Mode"
+msgstr "進入冒險模式的投票"
+
+#. STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.VOTEPASSEDFMT
+msgctxt "STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.VOTEPASSEDFMT"
+msgid "Entering Adventure Mode in 5 seconds..."
+msgstr "將在5秒後進入冒險模式……"
+
+#. STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.VOTEFAILEDFMT
+msgctxt "STRINGS.UI.BUILTINCOMMANDS.ADVENTUREMODE_ENTER.VOTEFAILEDFMT"
+msgid "The vote to enter Adventure Mode has failed."
+msgstr "進入冒險模式的投票未通過。"
+
+#. STRINGS.UI.ADVENTUREMODE_VOTE.ACTIVE
+msgctxt "STRINGS.UI.ADVENTUREMODE_VOTE.ACTIVE"
+msgid "Another vote is already in progress."
+msgstr "已有一項投票正在進行。"
+
+#. STRINGS.UI.ADVENTUREMODE_VOTE.ALREADY_ACTIVE
+msgctxt "STRINGS.UI.ADVENTUREMODE_VOTE.ALREADY_ACTIVE"
+msgid "Adventure Mode is already active."
+msgstr "冒險模式已經開始。"
+
+#. STRINGS.UI.ADVENTUREMODE_VOTE.FAILED
+msgctxt "STRINGS.UI.ADVENTUREMODE_VOTE.FAILED"
+msgid "Unable to start the Adventure Mode vote."
+msgstr "無法發起進入冒險模式的投票。"
+
+#. STRINGS.UI.ADVENTUREMODE_VOTE.MASTER_ONLY
+msgctxt "STRINGS.UI.ADVENTUREMODE_VOTE.MASTER_ONLY"
+msgid "The Adventure Mode vote must be started from the Master world."
+msgstr "只能在主世界發起進入冒險模式的投票。"
+
+#. STRINGS.UI.ADVENTUREMODE_VOTE.PENDING
+msgctxt "STRINGS.UI.ADVENTUREMODE_VOTE.PENDING"
+msgid "An Adventure Mode vote is already being started."
+msgstr "正在發起進入冒險模式的投票。"
+
+#. STRINGS.UI.ADVENTUREMODE_VOTE.TOO_FAR
+msgctxt "STRINGS.UI.ADVENTUREMODE_VOTE.TOO_FAR"
+msgid "Move closer to the Adventure Portal."
+msgstr "請靠近麥斯威爾之門。"
+
+#. STRINGS.UI.PLAYERSTATUSSCREEN.VOTECANNOTSTART.ADVENTUREMODE
+msgctxt "STRINGS.UI.PLAYERSTATUSSCREEN.VOTECANNOTSTART.ADVENTUREMODE"
+msgid "The Adventure Mode vote is no longer available."
+msgstr "目前無法發起進入冒險模式的投票。"
+
+#. STRINGS.UI.ENDGAME.BODY1
+msgctxt "STRINGS.UI.ENDGAME.BODY1"
+msgid "And so the cycle continues. Will "
+msgstr "於是輪迴又將開始。"
+
+#. STRINGS.UI.ENDGAME.BODY2
+#, lua-format
+msgctxt "STRINGS.UI.ENDGAME.BODY2"
+msgid " ever escape?\n Perhaps %s too will tire of this wretched place, and use %s new powers to tempt the unsuspecting.\n\nThe mysterious beings that control this place still lurk in the shadows, and new challenges will soon be revealed.\n\n\nUntil then,\n- The Don't Starve Team -"
+msgstr "能夠逃脫嗎？\n或許%s也會厭倦這個悲慘的地方，並運用%s新力量引誘毫不知情的人上鉤。\n\n掌控此地的神祕生物仍潛伏在陰影中，新的挑戰即將揭曉。\n\n\n直到那時，\n-《飢荒》團隊 -"
+
+#. STRINGS.UI.ENDGAME.TITLE
+msgctxt "STRINGS.UI.ENDGAME.TITLE"
+msgid "The End."
+msgstr "劇終。"
+
+#. STRINGS.UI.ENDGAME.YES
+msgctxt "STRINGS.UI.ENDGAME.YES"
+msgid "For Science!"
+msgstr "為了科學！"
+
+#. STRINGS.UI.ADVENTUREMODE_GENDER.FEMALE.ONE
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.FEMALE.ONE"
+msgid "she"
+msgstr "她"
+
+#. STRINGS.UI.ADVENTUREMODE_GENDER.FEMALE.TWO
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.FEMALE.TWO"
+msgid "her"
+msgstr "她的"
+
+#. STRINGS.UI.ADVENTUREMODE_GENDER.MALE.ONE
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.MALE.ONE"
+msgid "he"
+msgstr "他"
+
+#. STRINGS.UI.ADVENTUREMODE_GENDER.MALE.TWO
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.MALE.TWO"
+msgid "his"
+msgstr "他的"
+
+#. STRINGS.UI.ADVENTUREMODE_GENDER.ROBOT.ONE
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.ROBOT.ONE"
+msgid "they"
+msgstr "它"
+
+#. STRINGS.UI.ADVENTUREMODE_GENDER.ROBOT.TWO
+msgctxt "STRINGS.UI.ADVENTUREMODE_GENDER.ROBOT.TWO"
+msgid "their"
+msgstr "它的"

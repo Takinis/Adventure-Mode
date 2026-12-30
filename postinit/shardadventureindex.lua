@@ -79,6 +79,25 @@ local function get_adventure_run_id(value)
     return type(value) == "string" and value ~= "" and value or nil
 end
 
+local function chapter_arrivals()
+    local users = {}
+    for _, player in ipairs(AllPlayers) do
+        if not player.is_snapshot_user_session and player.userid and player.userid ~= ""
+            and not player:HasTag("playerghost") and player.components.health and not player.components.health:IsDead() then
+            users[player.userid] = true
+        end
+    end
+    return users
+end
+
+-- The native spawner remembers offline users as well as players currently
+-- present. A historical visit alone does not establish which shard owns them.
+local function home_player_history()
+    local spawner = TheWorld and TheWorld.components and TheWorld.components.playerspawner
+    local data = spawner and spawner:OnSave()
+    return data and deepcopy(data._players_spawned) or nil
+end
+
 local function is_forest_adventure_entry_world()
     return not TheWorld.is_adventure and
         ShardWorldIndex:GetRuntimeWorldType() == "forest"
@@ -126,56 +145,24 @@ local function create_adventure_return_request_id()
     return table.concat({ tostring(shard_id), tostring(os.time()), tostring(adventure_return_request_serial) }, ":")
 end
 
+-- Shuffle once, then take the first remaining level allowed in each chapter.
 local function order_adventure_playlist_levels(levels)
-    local count = #levels
-    if count == 0 then
-        return {}
-    elseif count == 1 then
-        return { levels[1].id }
-    end
-
-    local pending = {}
-    for _, level in ipairs(levels) do
-        local min_position = math.max(get_adventure_playlist_position(level.min_playlist_position, 1), 1)
-        local max_position = math.max(get_adventure_playlist_position(level.max_playlist_position, count), min_position)
-
-        min_position = math.min(min_position, count)
-        max_position = math.min(max_position, count)
-
-        table.insert(pending, {
-            id = level.id,
-            min_position = min_position,
-            preferred_position = math.random(min_position, max_position),
-            tie_breaker = math.random(1, 1000000),
-        })
-    end
-
-    table.sort(pending, function(a, b)
-        if a.preferred_position ~= b.preferred_position then
-            return a.preferred_position < b.preferred_position
-        end
-        if a.tie_breaker ~= b.tie_breaker then
-            return a.tie_breaker < b.tie_breaker
-        end
-        return a.id < b.id
-    end)
-
-    local ordered = {}
-    for position = 1, count do
-        local selected = nil
-        for i, level in ipairs(pending) do
-            if level.min_position <= position then
-                selected = i
+    local pending = shuffledKeys(levels)
+    local playlist = {}
+    for chapter = 1, ADVENTURE_LEVEL_COUNT do
+        for i, key in ipairs(pending) do
+            local level = levels[key]
+            if level.min_position <= chapter and chapter <= level.max_position then
+                playlist[chapter] = level.id
+                table.remove(pending, i)
                 break
             end
         end
-
-        -- Conflicting position preferences must not make a registered level disappear.
-        selected = selected or 1
-        table.insert(ordered, table.remove(pending, selected).id)
+        if not playlist[chapter] then
+            return nil, "no eligible adventure level for chapter " .. tostring(chapter)
+        end
     end
-
-    return ordered
+    return playlist
 end
 
 local function build_adventure_playlist(levels)
@@ -193,12 +180,12 @@ local function build_adventure_playlist(levels)
             has_ending = true
         elseif id ~= nil and not seen[key] then
             seen[key] = true
-            local playlist_level = {
+            local bounds = type(level) == "table" and level or {}
+            table.insert(regular_levels, {
                 id = id,
-                min_playlist_position = type(level) == "table" and level.min_playlist_position or nil,
-                max_playlist_position = type(level) == "table" and level.max_playlist_position or nil,
-            }
-            table.insert(regular_levels, playlist_level)
+                min_position = get_adventure_playlist_position(bounds.min_playlist_position, 1),
+                max_position = get_adventure_playlist_position(bounds.max_playlist_position, ADVENTURE_LEVEL_COUNT),
+            })
         end
     end
 
@@ -207,15 +194,38 @@ local function build_adventure_playlist(levels)
         return nil, "missing terminal adventure level " .. missing
     end
 
-    local ordered_regular_levels = order_adventure_playlist_levels(regular_levels)
-    local playlist = {}
-    for i = 1, math.min(ADVENTURE_LEVEL_COUNT, #ordered_regular_levels) do
-        table.insert(playlist, ordered_regular_levels[i])
+    local playlist, reason = order_adventure_playlist_levels(regular_levels)
+    if not playlist then
+        return nil, reason
     end
 
     table.insert(playlist, ADVENTURE_DARKNESS_LEVEL)
     table.insert(playlist, ADVENTURE_ENDING_LEVEL)
     return playlist
+end
+
+-- Resolve the rolls before ShardWorldIndex writes the generation target.
+-- Generation retries and subsequent loads then use the same scalar overrides.
+local function adventure_target(preset)
+    local id = get_adventure_playlist_level_key(preset)
+    local level = preset
+    if id == "WINTER" or id == "ISLANDHOP" then
+        level = type(preset) == "table" and deepcopy(preset) or { id = preset }
+        local overrides = level.overrides or (level.level_options and level.level_options.overrides) or {}
+        level.overrides = overrides
+        if id == "WINTER" then
+            if overrides.weather == nil or type(overrides.weather) == "table" then
+                overrides.weather = GetRandomItem({ "always", "often" })
+            end
+            if overrides.carrot == nil and overrides.berrybush == nil then
+                local resource = GetRandomItem({ "carrot", "berrybush" })
+                overrides[resource] = GetRandomItem({ "never", "rare" })
+            end
+        elseif overrides.weather == nil then
+            overrides.weather = GetRandomItem({ "rare", "default", "often" })
+        end
+    end
+    return { type = "generated", level = level, world_type = "adventure", cleanup_on_return = true }
 end
 
 local function normalize_adventure_playlist(level_sequence)
@@ -313,57 +323,8 @@ end
 
 local player_starting_inventory = {}
 
-local function inject_late_joiners_into_main_world(index, run, cb)
-    cb = cb or NOOP
-
-    if run.secondary then
-        cb(true)
-        return
-    end
-
-    local late_joiners = run.late_joiners
-    if late_joiners == nil or next(late_joiners) == nil then
-        cb(true)
-        return
-    end
-
-    local sessions_by_userid = ShardWorldIndex:SessionListToMap(run.adventure_player_sessions)
-    for _, session in ipairs(ShardWorldIndex:CollectPlayerSessions() or {}) do
-        sessions_by_userid[session.userid] = session
-    end
-
-    local sessions = {}
-    for userid in pairs(late_joiners) do
-        local session = sessions_by_userid[userid]
-        if session ~= nil and session.data ~= nil then
-            table.insert(sessions, session)
-        end
-    end
-
-    if #sessions <= 0 then
-        cb(true)
-        return
-    end
-
-    index.worldindex:InjectPlayerSessionsIntoExistingWorld(
-        run.main.session_id,
-        ShardWorldIndex:GetCharacterOnlySessions(sessions),
-        function(success, migrated_sessions)
-            if not success then
-                cb(false)
-                return
-            end
-            run.main.player_sessions = ShardWorldIndex:MergeSessionLists(
-                migrated_sessions,
-                run.main.player_sessions
-            )
-            write_sidecar(index, run, cb)
-        end
-    )
-end
-
 local function cache_adventure_player_session(index, inst, mark_late_joiner)
-    if inst.userid == nil or inst.userid == "" then
+    if inst.is_snapshot_user_session or inst.userid == nil or inst.userid == "" or index.world_index_transition_running then
         return
     end
 
@@ -892,9 +853,19 @@ function ShardAdventureIndex:IsSynchronizingSecondary()
     return self._synchronize_pending == true
 end
 
+local function get_throne_occupant(run)
+    if not run then
+        return nil
+    end
+    -- A deferred return can roll back to the same playable chapter.
+    if not run.active and run.return_reason == "maxwellthrone" and run.throne_replacement then
+        return get_maxwell_throne_puppet_record(run.throne_replacement)
+    end
+    return get_maxwell_throne_puppet_record(run.maxwell_throne_puppet)
+end
+
 function ShardAdventureIndex:GetMaxwellThronePuppet()
-    local run = self.index.worldindex:GetState(ADVENTURE_WORLD_INDEX_FILE_ID)
-    return run ~= nil and get_maxwell_throne_puppet_record(run.maxwell_throne_puppet) or nil
+    return get_throne_occupant(self.index.worldindex:GetState(ADVENTURE_WORLD_INDEX_FILE_ID))
 end
 
 function ShardAdventureIndex:SetMaxwellThronePuppet(record)
@@ -908,6 +879,7 @@ function ShardAdventureIndex:SetMaxwellThronePuppet(record)
         return false
     end
 
+    run.throne_replacement = nil
     run.maxwell_throne_puppet = puppet
     run.updated_at = os.time()
     queue_sidecar_save(self.index, run)
@@ -968,12 +940,14 @@ function ShardAdventureIndex:Begin(opts, cb)
             player_sessions = initial_player_sessions,
             chapter_start_player_sessions = initial_player_sessions or {},
             participants = ShardWorldIndex:SessionsToUseridMap(main_player_sessions),
+            home_player_history = home_player_history(),
+            chapter_arrivals = chapter_arrivals(),
             late_joiners = {},
             adventure_player_sessions = {},
             first_chapter_start_inv_pending = initial_chapter == 1,
             first_chapter_start_inv_given = {},
             maxwell_intro_played_chapters = {},
-            maxwell_throne_puppet = get_maxwell_throne_puppet_record(previous_run ~= nil and previous_run.maxwell_throne_puppet or nil),
+            maxwell_throne_puppet = get_throne_occupant(previous_run),
         }
         apply_adventure_world_index_options(run)
 
@@ -981,7 +955,7 @@ function ShardAdventureIndex:Begin(opts, cb)
             kind = "adventure",
             reason = "begin",
             sequence_id = run.sequence_id,
-            target = { type = "generated", level = first_preset, world_type = "adventure", cleanup_on_return = true },
+            target = adventure_target(first_preset),
             file_id = ADVENTURE_WORLD_INDEX_FILE_ID,
             reuse_existing = false,
             level_sequence = level_sequence,
@@ -1047,6 +1021,7 @@ function ShardAdventureIndex:BeginSecondary(opts, cb)
         chapter_revision = get_adventure_chapter_revision(opts.chapter_revision, 1),
         current_preset = first_preset,
         current_session_id = nil,
+        home_player_history = home_player_history(),
         player_sessions = nil,
         adventure_player_sessions = {},
         first_chapter_start_inv_pending = false,
@@ -1119,6 +1094,28 @@ local function revive_player_sessions(sessions)
     return #revived > 0 and revived or nil
 end
 
+local function prepare_chapter_sessions(sessions)
+    local result = deepcopy(sessions) or {}
+    for _, session in ipairs(result) do
+        local ok, record = RunInSandboxSafe(session.data or "")
+        if ok and type(record) == "table" and type(record.data) == "table" then
+            local data = record.data
+            if not data.is_ghost then
+                -- Apply percentage floors after the destination character has loaded its stats.
+                data.adventure_chapter_arrival = true
+                if data.health then
+                    data.health.penalty = nil
+                end
+                if data.temperature then
+                    data.temperature.current = 30
+                end
+                session.data = DataDumper(record, nil, BRANCH ~= "dev")
+            end
+        end
+    end
+    return result
+end
+
 local function get_current_chapter_start_player_sessions(run, opts)
     if type(opts.player_sessions) == "table" and #opts.player_sessions > 0 then
         return revive_player_sessions(opts.player_sessions)
@@ -1150,10 +1147,21 @@ function ShardAdventureIndex:Advance(opts, cb)
     local run = worldindex:GetState(ADVENTURE_WORLD_INDEX_FILE_ID)
     local next_chapter = opts.chapter
     local next_preset = ShardWorldIndex:GetLevelForShard(run.level_sequence[next_chapter], worldindex:GetIndexShard())
-    local player_sessions = opts.player_sessions or ShardWorldIndex:CollectPlayerSessions()
-    local next_player_sessions = ShardWorldIndex:MergeSessionLists(player_sessions, run.adventure_player_sessions)
+    local next_player_sessions
+    if opts.travel then
+        if opts.travel:CanAdvance(opts.roster) then
+            next_player_sessions = opts.travel.inst.components.teleportatostore:BuildPlayerSessions()
+        end
+        if not next_player_sessions then
+            cb(false)
+            return
+        end
+    else
+        local sessions = opts.player_sessions or ShardWorldIndex:CollectPlayerSessions()
+        next_player_sessions = ShardWorldIndex:MergeSessionLists(sessions, run.adventure_player_sessions)
+    end
     local next_revision = opts.chapter_revision
-    local next_player_snapshot = deepcopy(next_player_sessions) or {}
+    local next_player_snapshot = prepare_chapter_sessions(next_player_sessions)
     local pending_generation =
     {
         reason = "advance",
@@ -1166,13 +1174,14 @@ function ShardAdventureIndex:Advance(opts, cb)
         {
             chapter_revision = next_revision,
             chapter_start_player_sessions = next_player_snapshot,
+            chapter_arrivals = chapter_arrivals(),
             adventure_player_sessions = next_player_snapshot,
             first_chapter_start_inv_pending = false,
         },
     }
 
     worldindex:QueueNextWorld({
-        target = { type = "generated", level = next_preset, world_type = "adventure", cleanup_on_return = true },
+        target = adventure_target(next_preset),
         file_id = ADVENTURE_WORLD_INDEX_FILE_ID,
         reuse_existing = false,
         chapter = next_chapter,
@@ -1232,6 +1241,7 @@ function ShardAdventureIndex:ResetCurrentChapter(opts, cb)
     {
         chapter_revision = next_revision,
         chapter_start_player_sessions = chapter_player_snapshot,
+        chapter_arrivals = chapter_arrivals(),
         adventure_player_sessions = chapter_player_snapshot,
         first_chapter_start_inv_pending = chapter == 1,
     }
@@ -1240,7 +1250,7 @@ function ShardAdventureIndex:ResetCurrentChapter(opts, cb)
     end
 
     worldindex:QueueNextWorld({
-        target = { type = "generated", level = preset, world_type = "adventure", cleanup_on_return = true },
+        target = adventure_target(preset),
         file_id = ADVENTURE_WORLD_INDEX_FILE_ID,
         reuse_existing = false,
         chapter = chapter,
@@ -1298,6 +1308,85 @@ function ShardAdventureIndex:Complete(cb)
     return self:AdvanceShard(cb)
 end
 
+-- Carry the unlocker's home belongings and shared progress across the character change.
+-- Character-specific components, skills and skins belong to the old prefab.
+local function exchange_throne_character(sessions, userid, character)
+    local result = {}
+    local found = false
+    for i, session in ipairs(sessions or {}) do
+        result[i] = session
+        if session.userid == userid then
+            local ok, record = RunInSandboxSafe(session.data or "")
+            if not ok or type(record) ~= "table" then
+                return nil
+            end
+            found = true
+            if record.prefab ~= character then
+                local old = record.data or {}
+                record.prefab = character
+                record.skinname, record.skin_id, record.alt_skin_ids = nil, nil, nil
+                record.data = {
+                    age = old.age,
+                    builder = old.builder,
+                    inventory = old.inventory,
+                    sleepinghandsitem = old.sleepinghandsitem,
+                    sleepingactiveitem = old.sleepingactiveitem,
+                    petleash = old.petleash,
+                    mapexplorer = old.mapexplorer,
+                }
+                local swapped = deepcopy(session)
+                swapped.prefab = character
+                swapped.metadata = DataDumper({ character = character }, nil, BRANCH ~= "dev")
+                swapped.data = DataDumper(record, nil, BRANCH ~= "dev")
+                result[i] = swapped
+            end
+        end
+    end
+    return found and result or nil
+end
+
+local function released_character(run)
+    local previous = get_throne_occupant(run)
+    return previous and Prefabs[previous.character] and previous.character or "waxwell"
+end
+
+function ShardAdventureIndex:PrepareHomeReturn(opts, cb)
+    if not opts.home_users then
+        cb(true)
+        return
+    end
+    opts.home_exchange = nil
+    require("adventurehome").Probe(self:GetState(), opts.home_users, opts.unlocker, function(ok, report, exchange)
+        opts.home_exchange = exchange
+        cb(ok, report)
+    end)
+end
+
+function ShardAdventureIndex:RecordHomeReport(shardid, reply)
+    self._home_reports = self._home_reports or {}
+    self._home_reports[tostring(shardid)] = { id = reply.request_id, users = reply.home_users }
+end
+
+local function collect_home_reports(self, request)
+    local reports = {}
+    if not request and ShardWorldIndex:IsMasterShard() then
+        for shardid in pairs(ShardList or {}) do
+            if tostring(shardid) ~= tostring(SHARDID.MASTER) and shardid ~= "Master" then
+                return nil
+            end
+        end
+    end
+    for _, shardid in ipairs(request and request.shardids or {}) do
+        local report = self._home_reports and self._home_reports[tostring(shardid)]
+        if not report or report.id ~= request.id or type(report.users) ~= "table" then
+            return nil
+        end
+        table.insert(reports, report.users)
+    end
+    self._home_reports = nil
+    return reports
+end
+
 function ShardAdventureIndex:ReturnToMainWorld(reason, cb, opts)
     local index = self.index
     local worldindex = index.worldindex
@@ -1310,10 +1399,59 @@ function ShardAdventureIndex:ReturnToMainWorld(reason, cb, opts)
         return
     end
 
-    inject_late_joiners_into_main_world(index, run, function(injected)
-        if not injected then
+    opts = opts or {}
+    opts.home_reports = collect_home_reports(self, opts.request)
+    opts.request = nil
+    if not opts.home_reports then
+        cb(false)
+        return
+    end
+    require("adventurehome").Resolve(run, opts, function(sessions, exchange, remote)
+        if not sessions then
             cb(false)
             return
+        end
+        local userid, character, position
+        if exchange then
+            local ok, record = RunInSandboxSafe(exchange.data)
+            if not ok or type(record) ~= "table" or not record.x or not record.z then
+                cb(false)
+                return
+            end
+            position = {
+                x = record.x, y = record.y, z = record.z, puid = record.puid,
+                rx = record.rx, ry = record.ry, rz = record.rz,
+            }
+            sessions = ShardWorldIndex:MergeSessionLists({ exchange }, sessions)
+            userid, character = exchange.userid, opts.released
+        end
+        if reason == "maxwellthrone" and not run.secondary then
+            local replacement = get_maxwell_throne_puppet_record(opts.throne_replacement)
+            if not replacement or not replacement.userid then
+                cb(false)
+                return
+            end
+            if not remote then
+                userid, character = replacement.userid, released_character(run)
+            end
+            run.throne_replacement = replacement
+        end
+        if userid then
+            sessions = character and exchange_throne_character(sessions, userid, character)
+            if not sessions then
+                run.throne_replacement = nil
+                print("[Adventure Mode] Missing home session for the throne unlocker.")
+                cb(false)
+                return
+            end
+        end
+        local home = run.home or run.main
+        local previous_positions = home.player_positions
+        if position then
+            home.player_positions = deepcopy(previous_positions or {})
+            home.player_positions[exchange.userid] = position
+            -- Keep the pre-swap record alongside the suspended world's other originals.
+            run.throne_original_session = exchange
         end
         worldindex:ReturnToStoredWorld(reason or "return", function(success)
             if success then
@@ -1327,8 +1465,11 @@ function ShardAdventureIndex:ReturnToMainWorld(reason, cb, opts)
                 end)
                 return
             end
+            run.throne_replacement = nil
+            run.throne_original_session = nil
+            home.player_positions = previous_positions
             cb(success)
-        end, run.main.player_sessions, opts)
+        end, sessions, opts)
     end)
 end
 
@@ -1492,7 +1633,12 @@ function ShardAdventureIndex:AdvanceShard(opts, cb)
 
     return index.worldindex:RunSecondaryWorldIndexTransition({
         secondary_operation = operation,
-        secondary_data = secondary_opts,
+        secondary_data = function()
+            if operation == "ReturnSecondaryAdventure" then
+                return require("adventurehome").Request(run, "complete")
+            end
+            return secondary_opts
+        end,
         rpc_namespace = "AdventureMode",
         secondary_shard_wait_timeout = opts.secondary_shard_wait_timeout,
         secondary_shard_wait_poll_interval = opts.secondary_shard_wait_poll_interval,
@@ -1500,10 +1646,11 @@ function ShardAdventureIndex:AdvanceShard(opts, cb)
         force_players_to_master = true,
         force_players_to_master_modname = "AdventureMode",
         force_players_to_master_rpcname = "ForcePlayersToMaster",
-    }, function(done)
+    }, function(done, request)
         if operation == "ReturnSecondaryAdventure" then
             self:ReturnToMainWorld("complete", done,
             {
+                request = request,
                 defer_cleanup = true,
                 defer_parent_restore = true,
             })
@@ -1720,7 +1867,7 @@ function ShardAdventureIndex:ResetCurrentChapterShard(opts, cb)
     end)
 end
 
-function ShardAdventureIndex:ReturnFromShard(reason, cb)
+function ShardAdventureIndex:ReturnFromShard(reason, cb, throne_replacement)
     cb = cb or NOOP
     local index = self.index
 
@@ -1783,19 +1930,19 @@ function ShardAdventureIndex:ReturnFromShard(reason, cb)
 
     return index.worldindex:RunSecondaryWorldIndexTransition({
         secondary_operation = "ReturnSecondaryAdventure",
-        secondary_data =
-        {
-            reason = reason or "return",
-            run_id = run.run_id,
-            sequence_id = run.sequence_id,
-        },
+        secondary_data = function()
+            return require("adventurehome").Request(run, reason or "return", throne_replacement,
+                throne_replacement and released_character(run))
+        end,
         rpc_namespace = "AdventureMode",
         force_players_to_master = true,
         force_players_to_master_modname = "AdventureMode",
         force_players_to_master_rpcname = "ForcePlayersToMaster",
-    }, function(done)
+    }, function(done, request)
         self:ReturnToMainWorld(reason or "return", done,
         {
+            request = request,
+            throne_replacement = throne_replacement,
             defer_cleanup = true,
             defer_parent_restore = true,
         })
@@ -1931,6 +2078,8 @@ register_secondary_adventure_handler("ReturnSecondaryAdventure",
     dispatch = function(index, opts, _, cb)
         index.adventure:ReturnToMainWorld(opts.reason or "return", cb,
         {
+            home_exchange = opts.home_exchange,
+            released = opts.released,
             defer_cleanup = true,
             defer_parent_restore = true,
         })

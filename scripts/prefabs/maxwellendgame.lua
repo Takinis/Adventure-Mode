@@ -354,16 +354,12 @@ local function StartSpeech(inst, speech)
     end)
 end
 
-local function activateintrospeech(inst)
+local function PrepareConversation(inst)
+    if inst._conversation_started then
+        return
+    end
+    inst._conversation_started = true
     local conv_index = 1
-
-    inst:DoTaskInTime(1.5, function()
-        if inst.components.maxwelltalker then
-            StartSpeech(inst, "INTRO")
-            inst:RemoveComponent("playerprox")
-        end
-    end)
-
     inst:DoTaskInTime(4, function()
         if inst.components.maxwelltalker then
             inst.components.maxwelltalker.speech = conv_index
@@ -379,6 +375,16 @@ local function activateintrospeech(inst)
     end)
 end
 
+
+local function activateintrospeech(inst)
+    PrepareConversation(inst)
+    inst:DoTaskInTime(1.5, function()
+        if inst.components.maxwelltalker and inst.components.playerprox then
+            StartSpeech(inst, "INTRO")
+            inst:RemoveComponent("playerprox")
+        end
+    end)
+end
 
 local function OnHit(inst, attacker)
     local doer = attacker
@@ -425,22 +431,7 @@ local function teleportfail(inst)
     if inst.components.maxwelltalker then
         StartSpeech(inst, "TELEPORTFAIL")
     end
-    if not inst.components.talkable then
-        local conv_index = 1
-        inst:DoTaskInTime(4, function()
-            if inst.components.maxwelltalker then
-                inst.components.maxwelltalker.speech = conv_index
-                EnableTalkAction(inst)
-            end
-        end)
-
-        inst:ListenForEvent("talkedto", function()
-            if inst.components.maxwelltalker then
-                conv_index = math.min(#SPEECH, conv_index + 1)
-                inst.components.maxwelltalker.speech = conv_index
-            end
-        end)
-    end
+    PrepareConversation(inst)
 end
 
 local function fn()

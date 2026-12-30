@@ -1,9 +1,16 @@
 local AddSimPostInit = AddSimPostInit
 local LoadPOFile = LoadPOFile
+local MODROOT = MODROOT
 GLOBAL.setfenv(1, GLOBAL)
 
 local locale = LOC.GetLocaleCode()
-local is_chinese = locale == "zh" or locale == "zhr" or locale == "zht"
+local translations = {
+    zh = "chinese.po",
+    zhr = "chinese.po",
+    zht = "chinese_t.po",
+}
+
+STRINGS.UI.ADVENTUREMODE_SIGN = "You shouldn't be here."
 
 STRINGS.UI.SANDBOXMENU.ADVENTURECHAPTER = "Chapter %d of %d"
 STRINGS.UI.ADVENTUREMODE_PRESENTATION_WAIT = {
@@ -13,7 +20,9 @@ STRINGS.UI.ADVENTUREMODE_PRESENTATION_WAIT = {
 
 STRINGS.UI.WORLDRESETDIALOG.REGEN_MSG_ADVENTURE = "Everyone is dead. Everyone will return to the main world in: %d"
 STRINGS.UI.WORLDRESETDIALOG.RESET_BUTTON_ADVENTURE = "Return Now"
-STRINGS.UI.HUD.TELEPORTATO_PLAYER_CONFIRMED = "Player %s has confirmed."
+STRINGS.UI.HUD.TELEPORTATO_PLAYER_CONFIRMED = "Player %s has confirmed (%d/%d)."
+STRINGS.UI.HUD.TELEPORTATO_CAVES = "Everyone must return from the Caves first."
+STRINGS.UI.HUD.TELEPORTATO_WAITING = "Waiting for all living players to activate the Teleportato (%d/%d)."
 STRINGS.UI.HUD.TELEPORTATO_ADVENTURE_INACTIVE = "The Adventure run is no longer active."
 STRINGS.UI.HUD.TELEPORTATO_INCOMPLETE = "The Teleportato is incomplete."
 STRINGS.UI.HUD.TELEPORTATO_TRANSITION_FAILED = "Unable to travel to the next chapter. Try again."
@@ -43,7 +52,7 @@ STRINGS.UI.ENDGAME = {
     BODY2 = " ever escape?\n Perhaps %s too will tire of this wretched place, and use %s new powers to tempt the unsuspecting.\n\nThe mysterious beings that control this place still lurk in the shadows, and new challenges will soon be revealed.\n\n\nUntil then,\n- The Don't Starve Team -",
     YES = "For Science!",
 }
-STRINGS.UI.GENDERSTRINGS = {
+STRINGS.UI.ADVENTUREMODE_GENDER = {
     MALE = { ONE = "he", TWO = "his" },
     FEMALE = { ONE = "she", TWO = "her" },
     ROBOT = { ONE = "they", TWO = "their" },
@@ -89,7 +98,12 @@ AddSimPostInit(function()
     end
 end)
 
-if is_chinese then
-    LoadPOFile("strings/chinese.po", locale)
+if translations[locale] then
+    -- LoadPOFile replaces the selected dictionary and changes the default language.
+    local previous = LanguageTranslator.defaultlang
+    local language = "adventure_mode_" .. locale
+    LoadPOFile(MODROOT .. "strings/" .. translations[locale], language)
     TranslateStringTable(STRINGS)
+    LanguageTranslator.defaultlang = previous
+    LanguageTranslator.languages[language] = nil
 end

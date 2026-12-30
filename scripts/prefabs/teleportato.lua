@@ -57,7 +57,9 @@ local function OnItemAccepted(inst, giver, item)
 end
 
 local function OnContainerChanged(inst)
-	inst.components.teleportatotravel:UpdateActivationAvailability()
+	if inst.components.teleportatotravel then
+		inst.components.teleportatotravel:UpdateActivationAvailability()
+	end
 end
 
 local function OnLoad(inst, data)
@@ -112,7 +114,14 @@ local function fn()
 
 	inst:AddComponent("teleportatostore")
 	inst.components.teleportatostore:SetOnContainerChangedFn(OnContainerChanged)
+	inst.OnLoad = OnLoad
 
+	-- MaxwellHome also contains a buildable base on a disconnected island.
+	-- Its activation stays in Checkmate and must never start a shard transition.
+	if TheWorld:IsAdventurePreset("ENDING") then
+		require("checkmateteleport")(inst)
+		return inst
+	end
 	inst:AddComponent("teleportatotravel")
 
 	inst.Adventure = function(inst, doer)
@@ -124,8 +133,6 @@ local function fn()
 	inst.CheckNextLevelSure = function(inst, doer)
 		return inst.components.teleportatotravel:RequestConfirmation(doer)
 	end
-	inst.OnLoad = OnLoad
-
 	return inst
 end
 

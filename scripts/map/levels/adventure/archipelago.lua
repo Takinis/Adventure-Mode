@@ -21,7 +21,7 @@ AddAdventureLevel({
 		day        = "default",
 		islands    = "always",
 		roads      = "never",
-		weather    = "default",
+		-- Weather is rolled per generated world.
 
 		season_start = "autumn",
 		autumn       = "default",
