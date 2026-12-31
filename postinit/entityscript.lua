@@ -1,13 +1,13 @@
 GLOBAL.setfenv(1, GLOBAL)
 
--- GetEventCallbacks from Porkland, No modifications were made.
+-- Island Adventures defines GetEventCallbacks to return a list.
 ---@param event string
 ---@param source entityscript | nil
 ---@param source_file string | nil
-function EntityScript:GetEventCallbacks(event, source, source_file, test_fn)
+function EntityScript:GetAdventureEventCallback(event, source, source_file, test_fn)
     source = source or self
 
-    if not self.event_listening[event] or not self.event_listening[event][source] then
+    if not self.event_listening or not self.event_listening[event] or not self.event_listening[event][source] then
         return
     end
 
@@ -22,6 +22,8 @@ function EntityScript:GetEventCallbacks(event, source, source_file, test_fn)
         end
     end
 end
+
+EntityScript.GetEventCallbacks = EntityScript.GetEventCallbacks or EntityScript.GetAdventureEventCallback
 
 -- local REPLACE_COMPONENTS =
 -- {

@@ -9,11 +9,14 @@ local modules = {
     "containers",
     "vote",
     "RPC",
-    "commands",
     "recipes",
     "postinit"
 }
 
 for i = 1, #modules do
     modimport("main/" .. modules[i])
+end
+
+if not modname:match("^workshop%-") and GLOBAL.kleifileexists(MODROOT .. "main/commands.lua") then
+    modimport("main/commands")
 end

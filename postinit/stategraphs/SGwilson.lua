@@ -7,11 +7,15 @@ local function MakeAdventureIntroState(server_states)
         tags = { "busy", "sleeping", "nopredict", "nomorph", "noattack", "nointerrupt", "temp_invincible" },
         server_states = server_states,
 
-        onenter = function(inst)
+        onenter = function(inst, ending_title)
             inst.components.locomotor:Stop()
             inst.components.locomotor:StopMoving()
             inst:ClearBufferedAction()
-            inst.AnimState:PlayAnimation("sleep")
+            inst.AnimState:PlayAnimation("sleep", ending_title ~= nil)
+            if ending_title then
+                inst.sg.statemem.ending_title = ending_title
+                inst.sg:SetTimeout(45)
+            end
             if inst.components.playercontroller ~= nil then
                 inst.sg.statemem.controller_enabled =
                     inst.components.playercontroller.classified ~= nil and
@@ -28,6 +32,14 @@ local function MakeAdventureIntroState(server_states)
             inst:ShowActions(false)
             if inst.components.grue ~= nil then
                 inst.components.grue:AddImmunity("adventure_intro")
+            end
+        end,
+
+        ontimeout = function(inst)
+            -- A lost title callback must not leave the player sleeping forever.
+            if inst.sg.statemem.ending_title then
+                inst:DisableLoadingProtection()
+                inst.sg:GoToState("wakeup")
             end
         end,
 

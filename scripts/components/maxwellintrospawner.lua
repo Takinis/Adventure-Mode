@@ -46,12 +46,12 @@ local function GetCurrentAdventureSpeechName()
     return preset == "TWOLANDS" and "ADVENTURE_TWOLANDS" or MAXWELL_SPEECH_BY_CHAPTER[chapter]
 end
 
-local function LockPlayer(player)
+local function LockPlayer(player, ending_title)
     if not IsPlayerValid(player) or player.sg == nil then
         return false
     end
 
-    player.sg:GoToState("adventure_intro")
+    player.sg:GoToState("adventure_intro", ending_title)
     return player.sg.currentstate ~= nil and player.sg.currentstate.name == "adventure_intro"
 end
 
@@ -128,6 +128,7 @@ end
 
 function MaxwellIntroSpawner:IsClosed()
     return self.phase == "title" or self.phase == "playing" or self.phase == "finished"
+        or (self.phase == "collecting" and self.wait_for_players == false)
         or self:IsCurrentChapterPlayed()
 end
 
@@ -208,9 +209,18 @@ function MaxwellIntroSpawner:BeginCollection(presentation_id)
     self.participants = {}
     self.skip_votes = {}
     self.can_skip_intro = false
-    self.wait_for_players = true
+    self.wait_for_players = nil
     self:AddConnectedPlayers()
     self:RestartTimeout(45)
+end
+
+-- Checkmate has no shared speech. Each player owns their own title and wakeup.
+function MaxwellIntroSpawner:PrepareEnding(player, presentation_id)
+    if not player._ad_ending_arrival or not self.inst:IsAdventurePreset("ENDING") then
+        return false
+    end
+    player._ad_ending_arrival = nil
+    return LockPlayer(player, presentation_id)
 end
 
 function MaxwellIntroSpawner:PreparePlayer(player, presentation_id)
@@ -225,7 +235,15 @@ function MaxwellIntroSpawner:PreparePlayer(player, presentation_id)
         return false
     end
 
+    if self.wait_for_players == false and not self.expected[player.userid] then
+        return false
+    end
     self.expected[player.userid] = true
+    if self.wait_for_players == nil then
+        -- Decide once before sending the first presentation RPC. The client
+        -- starts a solo title immediately, without waiting for a second RPC.
+        self.wait_for_players = CountEntries(self.expected) > 1
+    end
     self.players[player.userid] = player
     self.ready[player.userid] = nil
     self:UpdateBarrierPause()
@@ -307,7 +325,9 @@ function MaxwellIntroSpawner:SetPlayerReady(player, presentation_id)
 
     if not self.collection_started then
         self.collection_started = true
-        self.grace_task = self.inst:DoStaticTaskInTime(JOIN_GRACE, EndGrace, self)
+        if self.wait_for_players and CountEntries(self.expected) > 1 then
+            self.grace_task = self.inst:DoStaticTaskInTime(JOIN_GRACE, EndGrace, self)
+        end
         self:RestartTimeout(WAIT_TIMEOUT)
     end
     self.ready[player.userid] = true
@@ -456,11 +476,13 @@ function MaxwellIntroSpawner:StartSharedTitle()
     self.title_finished = {}
     self:UpdateBarrierPause()
     self:RestartTimeout(TITLE_TIMEOUT)
-    SendModRPCToClient(
-        GetClientModRPC("AdventureMode", "StartAdventureTitle"),
-        userids,
-        self.presentation_id
-    )
+    if self.wait_for_players then
+        SendModRPCToClient(
+            GetClientModRPC("AdventureMode", "StartAdventureTitle"),
+            userids,
+            self.presentation_id
+        )
+    end
     return true
 end
 
@@ -472,6 +494,14 @@ function MaxwellIntroSpawner:CheckAllTitlesFinished()
 end
 
 function MaxwellIntroSpawner:SetTitleFinished(player, presentation_id)
+    if IsPlayerValid(player) and player.sg and player.sg.currentstate
+        and player.sg.currentstate.name == "adventure_intro"
+        and player.sg.statemem.ending_title == presentation_id then
+        player:DisableLoadingProtection()
+        UnlockPlayer(player)
+        SendModRPCToClient(GetClientModRPC("AdventureMode", "EndingWakeup"), player.userid, presentation_id)
+        return true
+    end
     if self.phase == "playing" and self.presentation_id == presentation_id and IsPlayerValid(player) and
         self.participants[player.userid] == player then
         return true
@@ -656,6 +686,10 @@ function MaxwellIntroSpawner:RemoveParticipant(userid)
     self.skip_votes[userid] = nil
 
     if self.phase == "collecting" then
+        if self.grace_task and CountEntries(self.expected) <= 1 then
+            self.grace_task:Cancel()
+            self.grace_task = nil
+        end
         self:UpdateBarrierPause()
         self:SendWaitStatus()
         if next(self.expected) == nil then

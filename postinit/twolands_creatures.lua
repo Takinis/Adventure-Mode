@@ -91,7 +91,7 @@ RegisterHome("beehive", "isday", "beehive")
 RegisterHome("beebox", "iscaveday", "beebox")
 AddPrefabPostInit("beebox", function(inst)
     if Islands.Active() then
-        local enter = inst:GetEventCallbacks("enterlight", inst, "scripts/prefabs/beebox.lua")
+        local enter = inst:GetAdventureEventCallback("enterlight", inst, "scripts/prefabs/beebox.lua")
         if enter then
             inst:RemoveEventCallback("enterlight", enter)
             inst:ListenForEvent("enterlight", Islands.AtPhase(enter))

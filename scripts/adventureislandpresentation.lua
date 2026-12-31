@@ -3,7 +3,7 @@
 local function TakeListener(self, event, component)
     local world = self.world
     local path = "components/"..component..".lua"
-    local fn = world:GetEventCallbacks(event, world, nil, function(callback)
+    local fn = world:GetAdventureEventCallback(event, world, nil, function(callback)
         return debug.getinfo(callback, "S").source:find(path, 1, true)
     end)
     if fn then
@@ -15,7 +15,7 @@ end
 
 local function BindLighting(self)
     local world = self.world
-    local phase = world:GetEventCallbacks("phasechanged", world, nil, function(callback)
+    local phase = world:GetAdventureEventCallback("phasechanged", world, nil, function(callback)
         return debug.getinfo(callback, "S").source:find("components/ambientlighting.lua", 1, true)
     end)
     local target = phase and ToolUtil.GetUpvalue(phase, "ComputeTargetColour")

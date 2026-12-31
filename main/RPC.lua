@@ -22,8 +22,15 @@ AddClientModRPCHandler("AdventureMode", "StartAdventurePresentation", function(p
             level,
             chapter_text,
             play_maxwell_intro == true,
-            wait_for_players == true
+            wait_for_players == true,
+            preset == "ENDING"
         )
+    end
+end)
+
+AddClientModRPCHandler("AdventureMode", "EndingWakeup", function(presentation_id)
+    if TheFrontEnd and type(presentation_id) == "string" then
+        TheFrontEnd:OnAdventureEndingWakeup(presentation_id)
     end
 end)
 

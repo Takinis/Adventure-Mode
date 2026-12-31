@@ -45,6 +45,12 @@ local function ShowAdventureTitle(inst, retries)
     end
 
     local presentation_id = GetAdventurePresentationId(run, preset)
+    if preset == "ENDING" then
+        if not inst._ad_ending_arrival then
+            return
+        end
+        presentation_id = presentation_id..":"..tostring(inst.GUID)
+    end
     if inst._adventure_title_id == presentation_id then
         return
     end
@@ -64,8 +70,14 @@ local function ShowAdventureTitle(inst, retries)
         inst._adventure_title_id = presentation_id
         return
     end
-    local play_maxwell_intro = maxwell_intro ~= nil and
-        maxwell_intro:PreparePlayer(inst, presentation_id) or false
+    local play_maxwell_intro = false
+    if preset == "ENDING" then
+        if not maxwell_intro or not maxwell_intro:PrepareEnding(inst, presentation_id) then
+            return
+        end
+    elseif maxwell_intro then
+        play_maxwell_intro = maxwell_intro:PreparePlayer(inst, presentation_id)
+    end
     local wait_for_players = play_maxwell_intro and maxwell_intro:ShouldWaitForPlayers() or false
 
     SendModRPCToClient(

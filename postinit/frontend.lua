@@ -22,7 +22,8 @@ if TheNet ~= nil and TheNet:IsDedicated() then
     return
 end
 
-TheMixer:AddNewMix(TITLE_SILENCE_MIX, 0, 2147483646,
+-- Server pause leaves HUD sounds enabled. Silence the transition above that mix.
+local title_silence = TheMixer:AddNewMix(TITLE_SILENCE_MIX, FRAMES, 2147483648,
 {
     ["set_ambience/ambience"] = 0,
     ["set_ambience/cloud"] = 0,
@@ -54,6 +55,8 @@ local _Fade = FrontEnd.Fade
 local function StartTitleSilence(presentation)
     if not title_silence_active then
         title_silence_active = true
+        -- Silence the activation frame before PushMix samples the current levels.
+        title_silence:Apply()
         TheMixer:PushMix(TITLE_SILENCE_MIX)
     end
     title_silence_owner = presentation
@@ -212,8 +215,7 @@ local function StartTitle(presentation)
 
     local fade = presentation.fade
     presentation.phase = "title"
-    StartTitleSilence(presentation)
-    if presentation.play_maxwell_intro then
+    if presentation.play_maxwell_intro or presentation.ending then
         RestartIntroTimeout(presentation)
     end
     CloseWaitingPopup()
@@ -228,20 +230,21 @@ local function StartTitle(presentation)
     end)
 
     local function OnTitleFinished()
-        StopTitleSilence(presentation)
         if active_presentation ~= presentation then
             return
         end
         fade.fe:HideTitle()
-        if presentation.play_maxwell_intro then
+        if presentation.play_maxwell_intro or presentation.ending then
             presentation.phase = "waiting_for_intro"
             _Fade(TheFrontEnd, FADE_OUT, 0, nil, nil, nil, TITLE_FADE_TYPE)
             SendModRPCToServer(GetModRPC("AdventureMode", "AdventureTitleFinished"), presentation.id)
+        else
+            StopTitleSilence(presentation)
         end
     end
 
     local on_fade_in_complete = nil
-    if not presentation.play_maxwell_intro then
+    if not presentation.play_maxwell_intro and not presentation.ending then
         on_fade_in_complete = function()
             FinishPresentation(presentation)
         end
@@ -273,12 +276,18 @@ local function StartPresentation(fade)
     queued_presentation = nil
     presentation.fade = fade
     active_presentation = presentation
+    StartTitleSilence(presentation)
 
     if presentation.play_maxwell_intro and presentation.wait_for_players then
         WaitForPlayers(presentation)
     elseif presentation.play_maxwell_intro then
         StartSinglePlayerPresentation(presentation)
     else
+        if presentation.ending then
+            -- Activate the world under the black overlay so a listen host can
+            -- process the wakeup request before the reveal completes.
+            RunActivationCallback(presentation)
+        end
         StartTitle(presentation)
     end
     return true
@@ -346,7 +355,7 @@ local function StartStandalonePresentation()
     end, nil, nil, TITLE_FADE_TYPE)
 end
 
-local function QueueAdventurePresentation(presentation_id, title, subtitle, play_maxwell_intro, wait_for_players)
+local function QueueAdventurePresentation(presentation_id, title, subtitle, play_maxwell_intro, wait_for_players, ending)
     if type(presentation_id) ~= "string" or presentation_id == "" then
         return
     end
@@ -364,6 +373,7 @@ local function QueueAdventurePresentation(presentation_id, title, subtitle, play
         subtitle = subtitle,
         play_maxwell_intro = play_maxwell_intro == true,
         wait_for_players = wait_for_players == true,
+        ending = ending == true,
     }
 
     if activation_fade ~= nil then
@@ -400,8 +410,12 @@ local function UpdateAdventurePresentationWait(presentation_id, ready, total)
         return
     end
 
-    ShowWaitingPopup()
-    waiting_popup:SetProgress(ready, total)
+    if total > 1 then
+        ShowWaitingPopup()
+        waiting_popup:SetProgress(ready, total)
+    else
+        CloseWaitingPopup()
+    end
 end
 
 local function StartAdventureTitle(presentation_id)
@@ -520,8 +534,8 @@ local function OnLocalPlayerDeactivated(inst)
     maxwell_intro = nil
     CancelTask(maxwell_intro_release_task)
     maxwell_intro_release_task = nil
-    StopTitleSilence()
     CloseWaitingPopup()
+    StopTitleSilence()
     TheFrontEnd:HideTitle()
     if inst.HUD ~= nil then
         inst.HUD:Show()
@@ -531,8 +545,18 @@ local function OnLocalPlayerDeactivated(inst)
     end
 end
 
-function FrontEnd:QueueAdventurePresentation(presentation_id, title, subtitle, play_maxwell_intro, wait_for_players)
-    QueueAdventurePresentation(presentation_id, title, subtitle, play_maxwell_intro, wait_for_players)
+function FrontEnd:QueueAdventurePresentation(presentation_id, title, subtitle, play_maxwell_intro, wait_for_players, ending)
+    QueueAdventurePresentation(presentation_id, title, subtitle, play_maxwell_intro, wait_for_players, ending)
+end
+
+function FrontEnd:OnAdventureEndingWakeup(presentation_id)
+    local presentation = active_presentation
+    if presentation and presentation.ending and presentation.id == presentation_id
+        and presentation.phase == "waiting_for_intro" then
+        ClearPresentationTasks(presentation)
+        StopTitleSilence(presentation)
+        RevealWorld(presentation)
+    end
 end
 
 function FrontEnd:AbortAdventurePresentation(presentation_id)

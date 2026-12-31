@@ -113,7 +113,11 @@ function Spawn.Prepare(world, run, ents)
     local spawner = world.components.playerspawner
     local spawn = spawner.SpawnAtLocation
     function spawner:SpawnAtLocation(inst, player, x, y, z, loading)
-        if (not loading and self:IsPlayersInitialSpawn(player)) or pending[player.userid] then
+        local arriving = pending[player.userid] or self:IsPlayersInitialSpawn(player)
+        if arriving and run.current_preset == "ENDING" and not player.is_snapshot_user_session then
+            player._ad_ending_arrival = true
+        end
+        if (not loading and arriving) or pending[player.userid] then
             pending[player.userid] = nil
             local target = Vector3(x, y, z)
             if not loading or DistanceSq(target, center) <= 144 then

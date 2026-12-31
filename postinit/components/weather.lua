@@ -7,7 +7,7 @@ local INITIAL_SNOW = { autumn = -5, winter = 5 }
 
 local function ConfigurePrecipitation(self, inst)
     local update = self.OnUpdate
-    local tick = inst:GetEventCallbacks("seasontick", TheWorld, "scripts/components/weather.lua")
+    local tick = inst:GetAdventureEventCallback("seasontick", TheWorld, "scripts/components/weather.lua")
     local rates = tick and ToolUtil.GetUpvalue(tick, "MOISTURE_RATES")
     local thresholds = tick and ToolUtil.GetUpvalue(tick, "START_SNOW_THRESHOLDS")
     local moisture = ToolUtil.GetUpvalue(update, "_moisture")

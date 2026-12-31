@@ -17,7 +17,7 @@ description = en_zh(
 author = "Sydney & Ardent & Kiseru"
 forumthread = ""
 
-version = "1.0.11"
+version = "1.0.13"
 api_version = 10
 
 dst_compatible = true
@@ -35,6 +35,7 @@ mod_dependencies =
 {
     {
         ["ShardWorldIndex"] = false,
+        workshop = "workshop-3866551568",
     },
 }
 
